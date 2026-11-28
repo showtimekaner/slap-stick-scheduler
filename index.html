@@ -1,0 +1,2431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slap Stick Scheduler | BMO Bank – 10th Street Branch (Indianapolis, IN)</title>
+  <meta name="description" content="Slap Stick Scheduler for BMO Bank – 10th Street Branch (Indianapolis, IN), powered by Google Sheets & Google Apps Script." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    /* Teeny Long-Haired Mini Dachshund Mascot Animations */
+    .teeny-svg * { transform-box: fill-box; }
+    @keyframes teenyBreathe { 0%,100%{transform:translateY(0) scaleY(1)} 50%{transform:translateY(-1.2px) scaleY(1.018)} }
+    @keyframes teenyBlink { 0%,44%,48%,94%,98%,100%{transform:scaleY(1)} 46%,96%{transform:scaleY(0.08)} }
+    @keyframes teenyTailIdle { 0%,100%{transform:rotate(-7deg)} 50%{transform:rotate(11deg)} }
+    @keyframes teenyTailFast { 0%,100%{transform:rotate(-18deg)} 50%{transform:rotate(22deg)} }
+    @keyframes teenyEarIdleL { 0%,100%{transform:rotate(0deg)} 50%{transform:rotate(3.5deg) translateY(0.6px)} }
+    @keyframes teenyEarIdleR { 0%,100%{transform:rotate(0deg)} 50%{transform:rotate(-3.5deg) translateY(0.6px)} }
+    @keyframes teenyHop { 0%,100%{transform:translateY(0) scale(1,1)} 20%{transform:translateY(2px) scale(1.03,0.96)} 50%{transform:translateY(-8px) scale(0.98,1.03)} 80%{transform:translateY(-1px) scale(1.01,0.99)} }
+    @keyframes teenyShadowHop { 0%,100%{transform:scaleX(1);opacity:.22} 50%{transform:scaleX(.72);opacity:.11} }
+    @keyframes teenyEarBounceL { 0%,100%{transform:rotate(4deg)} 45%{transform:rotate(-16deg) translateY(-2px)} 75%{transform:rotate(10deg) translateY(1px)} }
+    @keyframes teenyEarBounceR { 0%,100%{transform:rotate(-4deg)} 45%{transform:rotate(16deg) translateY(-2px)} 75%{transform:rotate(-10deg) translateY(1px)} }
+    @keyframes teenyTagSwing { 0%,100%{transform:rotate(-8deg)} 50%{transform:rotate(9deg)} }
+    @keyframes teenyConfettiBurst { 0%{transform:translate(0,4px) scale(.3) rotate(0deg);opacity:0} 25%{opacity:1} 80%{opacity:.95} 100%{transform:translate(var(--tx,0px),var(--ty,-18px)) scale(1) rotate(var(--rot,90deg));opacity:0} }
+    @keyframes teenyStarTwinkle { 0%,100%{transform:scale(.55) rotate(0deg);opacity:.35} 50%{transform:scale(1.15) rotate(22deg);opacity:1} }
+    @keyframes teenyHeadTilt { 0%,100%{transform:rotate(-11deg) translateY(.5px)} 50%{transform:rotate(-3deg) translateY(-1px)} }
+    @keyframes teenyEarCock { 0%,100%{transform:rotate(-14deg) translateY(-2px)} 50%{transform:rotate(-5deg) translateY(0)} }
+    @keyframes teenyBrowRaise { 0%,100%{transform:translateY(-2.2px) rotate(-5deg)} 50%{transform:translateY(.4px) rotate(0deg)} }
+    @keyframes teenyEyesScan { 0%,18%,100%{transform:translateX(0)} 28%,46%{transform:translateX(-3px)} 58%,78%{transform:translateX(3.2px)} }
+    @keyframes teenyEarTwitch { 0%,72%,100%{transform:rotate(0deg)} 78%{transform:rotate(-7deg) translateY(-1px)} 84%{transform:rotate(3deg)} 90%{transform:rotate(-5deg)} }
+    @keyframes teenyBlanketBreathe { 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(1.015)} }
+    @keyframes teenyTrotBody { 0%,50%,100%{transform:translateY(0) rotate(-.6deg)} 25%,75%{transform:translateY(-3.2px) rotate(.9deg)} }
+    @keyframes teenyTrotLegA { 0%,100%{transform:rotate(-22deg)} 50%{transform:rotate(22deg)} }
+    @keyframes teenyTrotLegB { 0%,100%{transform:rotate(22deg)} 50%{transform:rotate(-22deg)} }
+    @keyframes teenyTrotEar { 0%,50%,100%{transform:rotate(4deg)} 25%,75%{transform:rotate(-11deg) translateY(-1.5px)} }
+    @keyframes teenyTrotTail { 0%,50%,100%{transform:rotate(-6deg)} 25%,75%{transform:rotate(12deg)} }
+
+    .teeny-anim-breathe { transform-origin:center bottom; animation:teenyBreathe 3.2s ease-in-out infinite; }
+    .teeny-anim-blink { transform-origin:center center; animation:teenyBlink 4.6s ease-in-out infinite; }
+    .teeny-anim-tail-idle { transform-origin:85% 85%; animation:teenyTailIdle 2.4s ease-in-out infinite; }
+    .teeny-anim-tail-fast { transform-origin:85% 85%; animation:teenyTailFast .32s ease-in-out infinite; }
+    .teeny-anim-ear-l { transform-origin:85% 15%; animation:teenyEarIdleL 3.2s ease-in-out infinite; }
+    .teeny-anim-ear-r { transform-origin:15% 15%; animation:teenyEarIdleR 3.2s ease-in-out infinite; }
+    .teeny-anim-hop { transform-origin:center bottom; animation:teenyHop .78s cubic-bezier(.34,1.25,.64,1) infinite; }
+    .teeny-anim-shadow-hop { transform-origin:center center; animation:teenyShadowHop .78s ease-in-out infinite; }
+    .teeny-anim-ear-bounce-l { transform-origin:85% 15%; animation:teenyEarBounceL .78s ease-in-out infinite; }
+    .teeny-anim-ear-bounce-r { transform-origin:15% 15%; animation:teenyEarBounceR .78s ease-in-out infinite; }
+    .teeny-anim-tag-swing { transform-origin:50% 0%; animation:teenyTagSwing .65s ease-in-out infinite; }
+    .teeny-anim-confetti { transform-origin:center center; animation:teenyConfettiBurst 1.35s ease-out infinite; }
+    .teeny-anim-star { transform-origin:center center; animation:teenyStarTwinkle 1.1s ease-in-out infinite; }
+    .teeny-anim-head-tilt { transform-origin:50% 78%; animation:teenyHeadTilt 2.8s ease-in-out infinite; }
+    .teeny-anim-ear-cock { transform-origin:85% 15%; animation:teenyEarCock 2.8s ease-in-out infinite; }
+    .teeny-anim-brow-raise { transform-origin:center center; animation:teenyBrowRaise 2.8s ease-in-out infinite; }
+    .teeny-anim-eyes-scan { transform-origin:center center; animation:teenyEyesScan 4.2s ease-in-out infinite; }
+    .teeny-anim-ear-twitch { transform-origin:80% 20%; animation:teenyEarTwitch 3.6s ease-in-out infinite; }
+    .teeny-anim-blanket { transform-origin:center bottom; animation:teenyBlanketBreathe 3.4s ease-in-out infinite; }
+    .teeny-anim-trot-body { transform-origin:center center; animation:teenyTrotBody .64s ease-in-out infinite; }
+    .teeny-anim-leg-a { transform-origin:50% 12%; animation:teenyTrotLegA .52s ease-in-out infinite; }
+    .teeny-anim-leg-b { transform-origin:50% 12%; animation:teenyTrotLegB .52s ease-in-out infinite; }
+    .teeny-anim-trot-ear { transform-origin:80% 18%; animation:teenyTrotEar .64s ease-in-out infinite; }
+    .teeny-anim-trot-tail { transform-origin:90% 50%; animation:teenyTrotTail .64s ease-in-out infinite; }
+
+    /* Non-shifting Teeny Spring Expansion */
+    @keyframes teenyExpandSpring {
+      0% { transform: scale(0.36); opacity: 0.72; }
+      72% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes teenyShrinkSpring {
+      0% { transform: scale(1.35); }
+      100% { transform: scale(1); }
+    }
+    @keyframes teenyCardPop {
+      0% { opacity: 0; transform: translateY(-6px) scale(0.94); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes drawerSlideIn {
+      0% { transform: translateX(100%); }
+      100% { transform: translateX(0); }
+    }
+    .teeny-expand-pop { transform-origin: top left; animation: teenyExpandSpring 380ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .teeny-shrink-pop { transform-origin: top left; animation: teenyShrinkSpring 260ms cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+    .teeny-card-pop { animation: teenyCardPop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .drawer-slide-in { animation: drawerSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @media print {
+      @page { size: landscape; margin: 0.25in; }
+      html, body {
+        background: #FFFFFF !important;
+        color: #001928 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        font-size: 10px !important;
+      }
+      .no-print { display: none !important; }
+      .print-flex { display: flex !important; }
+      .print-sheet {
+        box-shadow: none !important;
+        border: 1px solid #CBD5E1 !important;
+        overflow: visible !important;
+        break-inside: avoid;
+      }
+      .print-compact { padding: 3px 5px !important; }
+    }
+  </style>
+</head>
+<body class="bg-[#F4F6F9] text-[#1E293B] antialiased m-0 p-0">
+  <div id="app"></div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION: PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW
+    // =========================================================================
+    // Leave empty ("") to run in automatic "Demo Mode – Local Storage" (Demo PIN: 1010).
+    // Paste your deployed Web App URL (ending in /exec) to sync live with Google Sheets.
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz5eEnbMiWVCEW8YQGfV6OqiMifaYwv8d7RhixImtYOM-NwfjtG0n_Fe4CVKZLC0zyj/exec";
+
+    const DEMO_STORAGE_KEY = 'slap_stick_gsheets_demo_v1';
+    const SESSION_PIN_KEY = 'slap_stick_manager_pin_session';
+    const DEMO_MANAGER_PIN = '1010';
+
+    const BRANCH_INFO = {
+      appName: 'Slap Stick Scheduler',
+      branchCode: '#1010',
+      branchName: 'BMO Bank – 10th Street Branch (Indianapolis, IN)',
+      address: '2620 E 10th St, Indianapolis, IN 46201',
+      hoursLabel: 'Mon–Fri 9:00 AM – 5:00 PM • Sat 9:00 AM – 1:00 PM',
+    };
+
+    const ROLES = [
+      { id: 'Branch Management', label: 'Branch Management', badge: 'bg-[#001928] text-white border-[#001928]', accent: '#001928' },
+      { id: 'Service Line', label: 'Service Line', badge: 'bg-[#EBF5FB] text-[#0079C1] border-[#99CFEF]', accent: '#0079C1' },
+      { id: 'Banker', label: 'Banker', badge: 'bg-teal-50 text-teal-900 border-teal-300', accent: '#0D9488' },
+    ];
+    const ROLE_MAP = Object.fromEntries(ROLES.map((r) => [r.id, r]));
+
+    const DAY_KEYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const DAY_LABELS = [
+      { key: 'Mon', short: 'Mon', full: 'Monday', hours: '9:00a–5:00p' },
+      { key: 'Tue', short: 'Tue', full: 'Tuesday', hours: '9:00a–5:00p' },
+      { key: 'Wed', short: 'Wed', full: 'Wednesday', hours: '9:00a–5:00p' },
+      { key: 'Thu', short: 'Thu', full: 'Thursday', hours: '9:00a–5:00p' },
+      { key: 'Fri', short: 'Fri', full: 'Friday', hours: '9:00a–6:00p' },
+      { key: 'Sat', short: 'Sat', full: 'Saturday', hours: '9:00a–1:00p' },
+    ];
+
+    const SHIFT_PRESETS = [
+      { id: 'open_ft', label: 'Opening Full Shift', start: '08:15', end: '16:45', sub: '8:15 AM - 4:45 PM' },
+      { id: 'std_lobby', label: 'Standard Lobby', start: '08:30', end: '17:00', sub: '8:30 AM - 5:00 PM' },
+      { id: 'banker_day', label: 'Banker Core', start: '08:45', end: '17:15', sub: '8:45 AM - 5:15 PM' },
+      { id: 'fri_close', label: 'Friday Extended', start: '09:00', end: '18:00', sub: '9:00 AM - 6:00 PM' },
+      { id: 'sat_half', label: 'Saturday Morning', start: '08:30', end: '13:15', sub: '8:30 AM - 1:15 PM' },
+    ];
+
+    const STATION_SUGGESTIONS = [
+      'Manager Office',
+      'Asst. Manager Desk',
+      'Teller Line 1',
+      'Teller Line 2',
+      'Teller Line 3',
+      'Drive-Thru',
+      'Banker Desk 1',
+      'Banker Desk 2',
+      'Lending Suite',
+    ];
+
+    // =========================================================================
+    // DATE, TIME & SHIFT CELL STRING HELPERS
+    // =========================================================================
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function parseISO(iso) {
+      const [y, m, d] = String(iso).split('-').map(Number);
+      return new Date(y, m - 1, d, 12, 0, 0);
+    }
+
+    function formatISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getMonday(dateOrISO) {
+      const d = typeof dateOrISO === 'string' ? parseISO(dateOrISO) : new Date(dateOrISO);
+      d.setHours(12, 0, 0, 0);
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      return formatISO(d);
+    }
+
+    function addDays(iso, days) {
+      const d = parseISO(iso);
+      d.setDate(d.getDate() + days);
+      return formatISO(d);
+    }
+
+    function getWeekDaysMeta(weekStart) {
+      return DAY_LABELS.map((dl, idx) => {
+        const iso = addDays(weekStart, idx);
+        const d = parseISO(iso);
+        return {
+          ...dl,
+          index: idx,
+          date: iso,
+          monthDay: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          isFriday: idx === 4,
+          isSaturday: idx === 5,
+        };
+      });
+    }
+
+    function formatWeekRange(weekStart) {
+      const s = parseISO(weekStart);
+      const e = parseISO(addDays(weekStart, 5));
+      const fmt = (dt, yr) => dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(yr ? { year: 'numeric' } : {}) });
+      return `${fmt(s, false)} – ${fmt(e, true)}`;
+    }
+
+    function formatTimestamp(isoOrStr) {
+      if (!isoOrStr) return '';
+      const d = new Date(isoOrStr);
+      if (isNaN(d.getTime())) return String(isoOrStr);
+      return d.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      });
+    }
+
+    // Converts "08:30" -> "8:30 AM"
+    function to12Hour(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) return '';
+      const [hStr, mStr] = hhmm.split(':');
+      const h = Number(hStr);
+      const m = Number(mStr);
+      const period = h >= 12 ? 'PM' : 'AM';
+      const h12 = h % 12 || 12;
+      return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+    }
+
+    // Converts "8:30 AM" -> "08:30"
+    function to24Hour(time12) {
+      const m = String(time12 || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (!m) return null;
+      let hr = Number(m[1]);
+      const min = Number(m[2]);
+      const mer = m[3].toUpperCase();
+      if (mer === 'PM' && hr < 12) hr += 12;
+      if (mer === 'AM' && hr === 12) hr = 0;
+      return `${String(hr).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    }
+
+    // Formats cell string: "8:30 AM - 5:00 PM | Teller Line 1"
+    function buildShiftCellString(start24, end24, station) {
+      const range = `${to12Hour(start24)} - ${to12Hour(end24)}`;
+      const cleanStation = String(station || '').trim();
+      return cleanStation ? `${range} | ${cleanStation}` : range;
+    }
+
+    // Parses cell value ("8:30 AM - 5:00 PM | Teller Line 1", "OFF", "PTO", "ON LEAVE")
+    function parseCellValue(rawVal, employmentStatus) {
+      if (employmentStatus === 'On Leave') {
+        return { kind: 'ON_LEAVE', raw: 'ON LEAVE', hours: 0 };
+      }
+      const val = String(rawVal || 'OFF').trim();
+      const upper = val.toUpperCase();
+      if (!val || upper === 'OFF') return { kind: 'OFF', raw: 'OFF', hours: 0 };
+      if (upper === 'PTO') return { kind: 'PTO', raw: 'PTO', hours: 0 };
+      if (upper === 'ON LEAVE') return { kind: 'ON_LEAVE', raw: 'ON LEAVE', hours: 0 };
+
+      const [timePart, ...stationParts] = val.split('|');
+      const station = stationParts.join('|').trim();
+      const timeLabel = String(timePart || '').trim();
+      const rangeMatch = timeLabel.match(/^(\d{1,2}:\d{2}\s*[AP]M)\s*[-–]\s*(\d{1,2}:\d{2}\s*[AP]M)$/i);
+
+      let start24 = '08:30';
+      let end24 = '17:00';
+      let hours = 0;
+      if (rangeMatch) {
+        start24 = to24Hour(rangeMatch[1]) || '08:30';
+        end24 = to24Hour(rangeMatch[2]) || '17:00';
+        const [sh, sm] = start24.split(':').map(Number);
+        const [eh, em] = end24.split(':').map(Number);
+        const diff = (eh * 60 + em) - (sh * 60 + sm);
+        hours = diff > 0 ? Number((diff / 60).toFixed(2)) : 0;
+      }
+
+      return {
+        kind: 'SHIFT',
+        raw: val,
+        timeLabel,
+        station,
+        start24,
+        end24,
+        hours,
+      };
+    }
+
+    function rowWeeklyStats(row) {
+      if (row.EmploymentStatus === 'On Leave') return { hours: 0, shifts: 0 };
+      let total = 0;
+      let shifts = 0;
+      for (const dk of DAY_KEYS) {
+        const parsed = parseCellValue(row[dk], row.EmploymentStatus);
+        if (parsed.kind === 'SHIFT') {
+          total += parsed.hours;
+          shifts += 1;
+        }
+      }
+      return { hours: Number(total.toFixed(1)), shifts };
+    }
+
+    function computeDailyPositionCounts(rows) {
+      const counts = {};
+      for (const dk of DAY_KEYS) {
+        counts[dk] = { 'Branch Management': 0, 'Service Line': 0, Banker: 0 };
+      }
+      for (const row of rows) {
+        if (row.EmploymentStatus === 'On Leave') continue;
+        const role = ROLE_MAP[row.RoleCategory] ? row.RoleCategory : 'Service Line';
+        for (const dk of DAY_KEYS) {
+          const parsed = parseCellValue(row[dk], row.EmploymentStatus);
+          if (parsed.kind === 'SHIFT') {
+            counts[dk][role] += 1;
+          }
+        }
+      }
+      return counts;
+    }
+
+    // =========================================================================
+    // DEMO MODE LOCAL ADAPTER (MIRRORS GOOGLE SHEETS + CODE.GS EXACTLY)
+    // =========================================================================
+    const memFallback = { data: null };
+    function readDemoDB() {
+      let raw = null;
+      try {
+        raw = localStorage.getItem(DEMO_STORAGE_KEY);
+      } catch (_) {}
+      if (!raw && memFallback.data) {
+        raw = memFallback.data;
+      }
+      if (!raw) {
+        try {
+          const prefix = DEMO_STORAGE_KEY + ':';
+          if (typeof window.name === 'string' && window.name.indexOf(prefix) === 0) {
+            raw = window.name.slice(prefix.length);
+            memFallback.data = raw;
+          }
+        } catch (_) {}
+      }
+      if (!raw) return null;
+      try {
+        return JSON.parse(raw);
+      } catch (_) {
+        return null;
+      }
+    }
+    function writeDemoDB(data) {
+      const s = JSON.stringify(data);
+      memFallback.data = s;
+      try { localStorage.setItem(DEMO_STORAGE_KEY, s); } catch (_) {}
+      try { window.name = DEMO_STORAGE_KEY + ':' + s; } catch (_) {}
+    }
+
+    function buildDemoSeedSheet() {
+      const currMon = getMonday(new Date());
+      const prevMon = addDays(currMon, -7);
+      const nextMon = addDays(currMon, 7);
+      const nowISO = new Date().toISOString();
+
+      const makeWeekRows = (weekStart, publishStatus) => [
+        { WeekStart: weekStart, EmployeeID: 'BMO-1001', EmployeeName: 'Catherine Moreau', RoleCategory: 'Branch Management', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: '8:15 AM - 5:15 PM | Manager Office', Tue: '8:30 AM - 5:00 PM | Manager Office', Wed: '8:30 AM - 5:00 PM | Manager Office', Thu: '8:30 AM - 5:00 PM | Manager Office', Fri: '8:30 AM - 5:30 PM | Manager Office', Sat: 'OFF', UpdatedAt: nowISO },
+        { WeekStart: weekStart, EmployeeID: 'BMO-1002', EmployeeName: 'Marcus Vance', RoleCategory: 'Branch Management', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: 'OFF', Tue: '8:30 AM - 5:15 PM | Asst. Manager Desk', Wed: '8:15 AM - 5:15 PM | Asst. Manager Desk', Thu: '8:15 AM - 5:15 PM | Asst. Manager Desk', Fri: '9:00 AM - 6:00 PM | Lobby Floor', Sat: '8:30 AM - 1:15 PM | Lobby Lead', UpdatedAt: nowISO },
+        { WeekStart: weekStart, EmployeeID: 'BMO-1003', EmployeeName: 'Devon Brooks', RoleCategory: 'Service Line', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: '8:15 AM - 4:45 PM | Teller Line 1', Tue: '8:15 AM - 4:45 PM | Teller Line 1', Wed: 'OFF', Thu: '8:15 AM - 4:45 PM | Teller Line 1', Fri: '8:30 AM - 5:30 PM | Teller Line 1', Sat: '8:30 AM - 1:15 PM | Teller Line 1', UpdatedAt: nowISO },
+        { WeekStart: weekStart, EmployeeID: 'BMO-1004', EmployeeName: 'Sofia Alvarez', RoleCategory: 'Service Line', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: '8:30 AM - 5:00 PM | Teller Line 2', Tue: '8:30 AM - 5:00 PM | Teller Line 2', Wed: '8:30 AM - 5:00 PM | Teller Line 2', Thu: '8:30 AM - 5:00 PM | Teller Line 2', Fri: '9:00 AM - 5:30 PM | Teller Line 2', Sat: 'OFF', UpdatedAt: nowISO },
+        { WeekStart: weekStart, EmployeeID: 'BMO-1005', EmployeeName: 'Jordan Patel', RoleCategory: 'Service Line', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: '8:30 AM - 5:00 PM | Drive-Thru', Tue: 'OFF', Wed: '8:30 AM - 5:00 PM | Drive-Thru', Thu: '8:30 AM - 5:00 PM | Drive-Thru', Fri: '9:00 AM - 6:00 PM | Drive-Thru', Sat: '8:30 AM - 1:15 PM | Drive-Thru', UpdatedAt: nowISO },
+        { WeekStart: weekStart, EmployeeID: 'BMO-1006', EmployeeName: 'Tessa Lindqvist', RoleCategory: 'Service Line', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: '10:00 AM - 5:15 PM | Teller Line 3', Tue: '10:00 AM - 5:15 PM | Teller Line 3', Wed: '8:30 AM - 5:00 PM | Teller Line 1', Thu: 'OFF', Fri: '9:30 AM - 6:00 PM | Teller Line 3', Sat: '8:45 AM - 1:15 PM | Teller Line 2', UpdatedAt: nowISO },
+        { WeekStart: weekStart, EmployeeID: 'BMO-1007', EmployeeName: 'Elena Rostova', RoleCategory: 'Banker', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: '8:30 AM - 5:00 PM | Banker Desk 1', Tue: '8:30 AM - 5:00 PM | Banker Desk 1', Wed: '8:30 AM - 5:00 PM | Banker Desk 1', Thu: '8:30 AM - 5:00 PM | Banker Desk 1', Fri: '8:30 AM - 5:00 PM | Banker Desk 1', Sat: 'OFF', UpdatedAt: nowISO },
+        { WeekStart: weekStart, EmployeeID: 'BMO-1008', EmployeeName: 'Malik Robinson', RoleCategory: 'Banker', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: '8:45 AM - 5:15 PM | Banker Desk 2', Tue: '8:45 AM - 5:15 PM | Banker Desk 2', Wed: 'OFF', Thu: '8:45 AM - 5:15 PM | Banker Desk 2', Fri: '9:00 AM - 5:30 PM | Banker Desk 2', Sat: '8:45 AM - 1:15 PM | New Accounts', UpdatedAt: nowISO },
+        { WeekStart: weekStart, EmployeeID: 'BMO-1009', EmployeeName: 'Claire Callahan', RoleCategory: 'Banker', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: 'OFF', Tue: '9:00 AM - 5:00 PM | Lending Suite', Wed: '9:00 AM - 5:00 PM | Lending Suite', Thu: '9:00 AM - 5:00 PM | Lending Suite', Fri: '9:00 AM - 5:30 PM | Lending Suite', Sat: '8:45 AM - 1:15 PM | Banker Desk 1', UpdatedAt: nowISO },
+        { WeekStart: weekStart, EmployeeID: 'BMO-1010', EmployeeName: 'Hannah Miller', RoleCategory: 'Banker', EmploymentStatus: 'On Leave', PublishStatus: publishStatus, Mon: 'ON LEAVE', Tue: 'ON LEAVE', Wed: 'ON LEAVE', Thu: 'ON LEAVE', Fri: 'ON LEAVE', Sat: 'ON LEAVE', UpdatedAt: nowISO },
+      ];
+
+      // Mark Elena Rostova on PTO on Thursday of current week as sample approved PTO
+      const currRows = makeWeekRows(currMon, 'Published');
+      currRows[6].Thu = 'PTO';
+
+      return {
+        Schedules: [
+          ...makeWeekRows(prevMon, 'Published'),
+          ...currRows,
+          ...makeWeekRows(nextMon, 'Draft'),
+        ],
+        PTORequests: [
+          {
+            RequestID: 'PTO-1041A',
+            EmployeeName: 'Sofia Alvarez',
+            StartDate: addDays(currMon, 4),
+            EndDate: addDays(currMon, 5),
+            Notes: 'Family wedding out of state (Friday & Saturday)',
+            Status: 'Pending',
+            SubmittedAt: nowISO,
+          },
+          {
+            RequestID: 'PTO-1042B',
+            EmployeeName: 'Devon Brooks',
+            StartDate: addDays(nextMon, 1),
+            EndDate: addDays(nextMon, 1),
+            Notes: 'Morning dental appointment',
+            Status: 'Pending',
+            SubmittedAt: nowISO,
+          },
+          {
+            RequestID: 'PTO-1039C',
+            EmployeeName: 'Elena Rostova',
+            StartDate: addDays(currMon, 3),
+            EndDate: addDays(currMon, 3),
+            Notes: 'Approved personal day',
+            Status: 'Approved',
+            SubmittedAt: nowISO,
+          },
+        ],
+      };
+    }
+
+    function ensureDemoDB() {
+      let db = readDemoDB();
+      if (!db || !Array.isArray(db.Schedules) || !Array.isArray(db.PTORequests)) {
+        db = buildDemoSeedSheet();
+        writeDemoDB(db);
+      }
+      return db;
+    }
+
+    function extractRosterFromSchedules(scheduleRows) {
+      const map = new Map();
+      for (const r of scheduleRows) {
+        const key = r.EmployeeID || r.EmployeeName;
+        if (!key) continue;
+        const prev = map.get(key);
+        if (!prev || String(r.UpdatedAt) >= String(prev.UpdatedAt)) {
+          map.set(key, {
+            EmployeeID: r.EmployeeID,
+            EmployeeName: r.EmployeeName,
+            RoleCategory: r.RoleCategory,
+            EmploymentStatus: r.EmploymentStatus || 'Active',
+            UpdatedAt: r.UpdatedAt || '',
+          });
+        }
+      }
+      return Array.from(map.values());
+    }
+
+    function applyApprovedPtoInDemoDB(db, employeeName, startDateISO, endDateISO) {
+      const roster = extractRosterFromSchedules(db.Schedules);
+      const nowISO = new Date().toISOString();
+      const weekHits = {};
+
+      let cursor = parseISO(startDateISO);
+      const end = parseISO(endDateISO);
+      while (cursor.getTime() <= end.getTime()) {
+        const jsDay = cursor.getDay(); // 0=Sun, 1=Mon..6=Sat
+        if (jsDay >= 1 && jsDay <= 6) {
+          const monISO = getMonday(cursor);
+          const col = DAY_KEYS[jsDay - 1];
+          weekHits[monISO] = weekHits[monISO] || [];
+          if (!weekHits[monISO].includes(col)) weekHits[monISO].push(col);
+        }
+        cursor.setDate(cursor.getDate() + 1);
+      }
+
+      let updated = 0;
+      const targetLower = String(employeeName || '').trim().toLowerCase();
+
+      for (const [monISO, cols] of Object.entries(weekHits)) {
+        const hasWeek = db.Schedules.some((r) => r.WeekStart === monISO);
+        if (!hasWeek && roster.length > 0) {
+          for (const emp of roster) {
+            const onLeave = emp.EmploymentStatus === 'On Leave';
+            db.Schedules.push({
+              WeekStart: monISO,
+              EmployeeID: emp.EmployeeID,
+              EmployeeName: emp.EmployeeName,
+              RoleCategory: emp.RoleCategory,
+              EmploymentStatus: emp.EmploymentStatus,
+              PublishStatus: 'Draft',
+              Mon: onLeave ? 'ON LEAVE' : 'OFF',
+              Tue: onLeave ? 'ON LEAVE' : 'OFF',
+              Wed: onLeave ? 'ON LEAVE' : 'OFF',
+              Thu: onLeave ? 'ON LEAVE' : 'OFF',
+              Fri: onLeave ? 'ON LEAVE' : 'OFF',
+              Sat: onLeave ? 'ON LEAVE' : 'OFF',
+              UpdatedAt: nowISO,
+            });
+          }
+        }
+        for (const row of db.Schedules) {
+          if (row.WeekStart === monISO && String(row.EmployeeName).trim().toLowerCase() === targetLower) {
+            if (row.EmploymentStatus !== 'On Leave') {
+              for (const c of cols) {
+                row[c] = 'PTO';
+                updated += 1;
+              }
+              row.UpdatedAt = nowISO;
+            }
+          }
+        }
+      }
+      return updated;
+    }
+
+    // =========================================================================
+    // UNIFIED API CLIENT (GOOGLE APPS SCRIPT + CORS-SAFE POST OR DEMO FALLBACK)
+    // =========================================================================
+    function isLiveCloudMode() {
+      return Boolean(APPS_SCRIPT_URL && APPS_SCRIPT_URL.trim() !== '');
+    }
+
+    async function apiGetWeekData(weekStart, managerPin) {
+      if (!isLiveCloudMode()) {
+        const db = ensureDemoDB();
+        const isManager = Boolean(managerPin && String(managerPin).trim() === DEMO_MANAGER_PIN);
+        if (managerPin && !isManager) {
+          return { ok: false, authError: true, error: 'Incorrect Demo Manager PIN (use 1010).' };
+        }
+        const roster = extractRosterFromSchedules(db.Schedules);
+        const schedules = db.Schedules.filter((r) => {
+          if (!isManager && r.PublishStatus !== 'Published') return false;
+          if (weekStart && r.WeekStart !== weekStart) return false;
+          return true;
+        });
+        let lastPublishedAt = null;
+        for (const r of db.Schedules) {
+          if (r.PublishStatus === 'Published' && (!weekStart || r.WeekStart === weekStart)) {
+            if (!lastPublishedAt || String(r.UpdatedAt) > String(lastPublishedAt)) {
+              lastPublishedAt = r.UpdatedAt;
+            }
+          }
+        }
+        return {
+          ok: true,
+          isManager,
+          weekStart,
+          lastPublishedAt,
+          roster,
+          schedules: JSON.parse(JSON.stringify(schedules)),
+          ptoRequests: isManager ? JSON.parse(JSON.stringify(db.PTORequests)) : [],
+        };
+      }
+
+      const url = new URL(APPS_SCRIPT_URL.trim());
+      if (weekStart) url.searchParams.set('weekStart', weekStart);
+      if (managerPin) {
+        url.searchParams.set('mode', 'manager');
+        url.searchParams.set('pin', managerPin);
+      }
+      url.searchParams.set('_ts', String(Date.now()));
+
+      const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
+      if (!res.ok) throw new Error(`HTTP ${res.status} fetching schedule from Google Sheets.`);
+      return await res.json();
+    }
+
+    // CORS Best Practice for Google Apps Script:
+    // Stringify JSON body with Content-Type: "text/plain;charset=utf-8" to avoid OPTIONS preflight!
+    async function apiPostAction(payload) {
+      if (!isLiveCloudMode()) {
+        const db = ensureDemoDB();
+        const act = payload.action;
+
+        if (act === 'verifyPin') {
+          const valid = String(payload.pin || '').trim() === DEMO_MANAGER_PIN;
+          return valid
+            ? { ok: true, valid: true }
+            : { ok: false, valid: false, authError: true, error: 'Incorrect Manager PIN (Demo Mode PIN is 1010).' };
+        }
+
+        if (act === 'submitPTO') {
+          const req = {
+            RequestID: 'PTO-' + Math.random().toString(36).slice(2, 7).toUpperCase(),
+            EmployeeName: payload.employeeName,
+            StartDate: payload.startDate,
+            EndDate: payload.endDate,
+            Notes: payload.notes || '',
+            Status: 'Pending',
+            SubmittedAt: new Date().toISOString(),
+          };
+          db.PTORequests.unshift(req);
+          writeDemoDB(db);
+          return { ok: true, request: req, emailSent: false };
+        }
+
+        if (String(payload.pin || '').trim() !== DEMO_MANAGER_PIN) {
+          return { ok: false, authError: true, error: 'Unauthorized: Invalid Manager PIN.' };
+        }
+
+        if (act === 'saveSchedule' || act === 'publishSchedule') {
+          const targetStatus = act === 'publishSchedule' ? 'Published' : (payload.publishStatus || 'Draft');
+          const nowISO = new Date().toISOString();
+          db.Schedules = db.Schedules.filter((r) => {
+            if (r.WeekStart !== payload.weekStart) return true;
+            if (targetStatus === 'Published') return false;
+            return r.PublishStatus === 'Published';
+          });
+          for (const row of payload.rows) {
+            const onLeave = row.EmploymentStatus === 'On Leave';
+            db.Schedules.push({
+              WeekStart: payload.weekStart,
+              EmployeeID: row.EmployeeID,
+              EmployeeName: row.EmployeeName,
+              RoleCategory: row.RoleCategory,
+              EmploymentStatus: onLeave ? 'On Leave' : 'Active',
+              PublishStatus: targetStatus,
+              Mon: onLeave ? 'ON LEAVE' : (row.Mon || 'OFF'),
+              Tue: onLeave ? 'ON LEAVE' : (row.Tue || 'OFF'),
+              Wed: onLeave ? 'ON LEAVE' : (row.Wed || 'OFF'),
+              Thu: onLeave ? 'ON LEAVE' : (row.Thu || 'OFF'),
+              Fri: onLeave ? 'ON LEAVE' : (row.Fri || 'OFF'),
+              Sat: onLeave ? 'ON LEAVE' : (row.Sat || 'OFF'),
+              UpdatedAt: nowISO,
+            });
+          }
+          writeDemoDB(db);
+          return { ok: true, weekStart: payload.weekStart, publishStatus: targetStatus, updatedAt: nowISO };
+        }
+
+        if (act === 'resolvePTO') {
+          const target = db.PTORequests.find((r) => r.RequestID === payload.requestId);
+          if (!target) return { ok: false, error: 'PTO request not found.' };
+          target.Status = payload.status;
+          let updatedScheduleCells = 0;
+          if (payload.status === 'Approved') {
+            updatedScheduleCells = applyApprovedPtoInDemoDB(db, target.EmployeeName, target.StartDate, target.EndDate);
+          }
+          writeDemoDB(db);
+          return { ok: true, request: target, updatedScheduleCells };
+        }
+
+        return { ok: false, error: 'Unknown action.' };
+      }
+
+      const res = await fetch(APPS_SCRIPT_URL.trim(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        redirect: 'follow',
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status} posting to Google Apps Script.`);
+      return await res.json();
+    }
+
+    // =========================================================================
+    // BMO BANK VECTOR LOGO & TEENY MASCOT SVG
+    // =========================================================================
+    function bmoLogoSVG(heightClass = 'h-9') {
+      return `
+        <svg viewBox="0 0 144 50" fill="none" class="${heightClass} w-auto select-none" role="img" aria-label="BMO Bank">
+          <path d="M15.2986 19.4444C15.2986 22.0555 14.1042 23.5 10.9583 23.5H8.27083V15.5208C8.61111 15.4861 9.75 15.4653 10.0903 15.4653H11.0069C14.2153 15.4653 15.2986 16.8264 15.2986 19.4444ZM21.6875 29.8611C21.6875 25.743 18.3264 24.25 14.25 24.1597V24.0069C17.7222 23.7222 20.5625 22.2708 20.5625 18.7708C20.5625 14.875 17.3403 14.1458 13.7361 14.1458C9.40277 14.1458 4.31944 14.2639 0 14.1458V15.4861C0.909722 15.4236 3.13194 15.5486 3.13194 16.6944V33.2778C3.13194 34.3889 0.854166 34.5417 0 34.5417V35.8472C4.16667 35.7361 9.13194 35.8472 13.3333 35.8472C17.75 35.8472 21.6875 34.3542 21.6875 29.8611ZM16.1319 29.4375C16.1319 32.8472 14.9444 34.4653 10.8194 34.4653H8.25V24.9097H10.9861C14.7569 24.9097 16.1528 26.1805 16.1528 29.4097L16.1319 29.4375Z" fill="#0079C1"/>
+          <path d="M49.6389 35.8125C47.6944 35.8125 45.7569 35.8125 43.8194 35.8472V34.5139C44.7014 34.5139 47.1458 34.4653 47.1458 33.2778V17.875H47.0764L38.3125 36.1111H37.2569L28.7083 17.8403H28.6458V33.2778C28.6458 34.493 31.0694 34.5139 31.9861 34.5139L32.0278 35.8472C29.6041 35.7708 26.2986 35.7153 23.9167 35.8472V34.5139C24.8403 34.5139 26.9236 34.4375 26.9236 33.2778V16.6667C26.9236 15.5347 24.7708 15.4375 23.9167 15.4375V14.0972C26.6944 14.2153 29.6389 14.2153 32.3958 14.0972L39.7014 29.5069L47.1805 14.1528C49.8333 14.2708 52.8333 14.2361 55.5139 14.1181V15.4583C54.6319 15.4583 52.3194 15.5208 52.3194 16.6875V33.2778C52.3194 34.4653 54.6041 34.5139 55.5139 34.5139V35.8472C53.5486 35.7917 51.5764 35.8125 49.6389 35.8125Z" fill="#0079C1"/>
+          <path d="M75.9166 24.9583C75.9166 29.125 75.5069 34.8819 69.3541 34.8819C63.2014 34.8819 62.7569 29.0972 62.7569 24.9583C62.7569 20.8194 63.2014 15.0764 69.3541 15.0764C75.5069 15.0764 75.9166 20.8333 75.9166 24.9583ZM81.6666 24.9583C81.6666 17.7708 77.2778 13.7361 69.3541 13.7361C61.4305 13.7361 57 17.7361 57 24.9583C57 32.1805 61.3958 36.2083 69.3541 36.2083C77.3125 36.2083 81.6666 32.1875 81.6666 24.9583Z" fill="#0079C1"/>
+          <path d="M118.465 0C113.521 0 108.687 1.46622 104.576 4.21326C100.465 6.96029 97.2604 10.8648 95.3683 15.4329C93.4761 20.0011 92.981 25.0277 93.9456 29.8773C94.9102 34.7268 97.2913 39.1813 100.788 42.6777C104.284 46.174 108.738 48.555 113.588 49.5196C118.438 50.4842 123.464 49.9892 128.032 48.097C132.6 46.2048 136.505 43.0005 139.252 38.8892C141.999 34.778 143.465 29.9445 143.465 25C143.465 18.3696 140.831 12.0107 136.143 7.32233C131.454 2.63392 125.096 0 118.465 0Z" fill="#ED1C24"/>
+          <path d="M117.701 17.3611L113.361 11.7014C113.271 11.5825 113.154 11.4861 113.021 11.4198C112.887 11.3535 112.74 11.3192 112.59 11.3194C112.445 11.3186 112.302 11.3514 112.172 11.4153C112.042 11.4792 111.928 11.5723 111.84 11.6875L106.674 18.1944V28.4028L111.826 21.8125C111.92 21.6937 112.039 21.5976 112.175 21.5314C112.311 21.4652 112.46 21.4308 112.611 21.4306C112.764 21.43 112.915 21.4648 113.052 21.5323C113.19 21.5997 113.31 21.698 113.403 21.8194L117.764 27.5208C117.846 27.6278 117.951 27.7156 118.071 27.7779C118.191 27.8403 118.323 27.8758 118.458 27.8819C118.594 27.8772 118.726 27.8424 118.846 27.7799C118.966 27.7174 119.071 27.6289 119.153 27.5208L123.514 21.8194C123.608 21.6992 123.728 21.6017 123.865 21.5344C124.002 21.4671 124.153 21.4316 124.306 21.4306C124.457 21.4292 124.607 21.463 124.743 21.5293C124.879 21.5955 124.998 21.6925 125.09 21.8125L130.229 28.3958V18.1875L125.062 11.6806C124.973 11.5653 124.858 11.4721 124.727 11.4083C124.596 11.3444 124.451 11.3117 124.306 11.3125C124.157 11.3138 124.01 11.3488 123.876 11.415C123.743 11.4811 123.626 11.5767 123.535 11.6944L119.229 17.3611C119.14 17.4786 119.024 17.5737 118.891 17.6388C118.759 17.7039 118.613 17.7372 118.465 17.7361C118.318 17.7356 118.172 17.7016 118.04 17.6366C117.908 17.5717 117.792 17.4774 117.701 17.3611ZM130.264 35.8819H106.653V28.3958H130.264V35.8819Z" fill="#FFFFFF"/>
+        </svg>
+      `;
+    }
+
+    const TEENY_META = {
+      idle: { label: 'On Duty', dot: 'bg-[#00875A]', badge: 'bg-[#EBF5FB] text-[#0075BE] border-[#B3D9F2]', defaultTip: '10th St Branch Ready!' },
+      celebrate: { label: 'Published!', dot: 'bg-[#00875A]', badge: 'bg-[#ECFDF5] text-[#00875A] border-[#A7F3D0]', defaultTip: 'Schedule published! Woof!' },
+      pending: { label: 'PTO Review', dot: 'bg-amber-500', badge: 'bg-amber-50 text-amber-900 border-amber-300', defaultTip: 'Pending PTO in Inbox' },
+      alert: { label: 'Check Coverage', dot: 'bg-[#ED1C24]', badge: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]', defaultTip: 'Position coverage needed' },
+      loading: { label: 'Syncing Sheet', dot: 'bg-[#0075BE]', badge: 'bg-[#EBF5FB] text-[#0075BE] border-[#99CFEF]', defaultTip: 'Syncing Google Sheet...' },
+    };
+
+    function teenyDefs(uid) {
+      return `
+        <defs>
+          <linearGradient id="${uid}-coat" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#C85D2B" />
+            <stop offset="55%" stop-color="#9E3F19" />
+            <stop offset="100%" stop-color="#762B0E" />
+          </linearGradient>
+          <linearGradient id="${uid}-ear" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#A8431B" />
+            <stop offset="50%" stop-color="#C96430" />
+            <stop offset="100%" stop-color="#E5924C" />
+          </linearGradient>
+          <linearGradient id="${uid}-chest" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#F6BA77" />
+            <stop offset="60%" stop-color="#DE8744" />
+            <stop offset="100%" stop-color="#B85927" />
+          </linearGradient>
+          <radialGradient id="${uid}-nose" cx="38%" cy="32%" r="68%">
+            <stop offset="0%" stop-color="#FAD0C8" />
+            <stop offset="55%" stop-color="#E09185" />
+            <stop offset="100%" stop-color="#B96A5E" />
+          </radialGradient>
+          <linearGradient id="${uid}-blanket" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#0088DC" />
+            <stop offset="65%" stop-color="#0075BE" />
+            <stop offset="100%" stop-color="#00558C" />
+          </linearGradient>
+          <linearGradient id="${uid}-tag" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#F8FAFC" />
+            <stop offset="50%" stop-color="#CBD5E1" />
+            <stop offset="100%" stop-color="#94A3B8" />
+          </linearGradient>
+        </defs>
+      `;
+    }
+
+    function teenyBoneTag(uid, cx, cy, cls = '') {
+      return `
+        <g class="${cls}" style="transform-origin:${cx}px ${cy}px">
+          <circle cx="${cx}" cy="${cy + 1}" r="1.4" fill="none" stroke="#CBD5E1" stroke-width="1" />
+          <g transform="translate(${cx}, ${cy + 5.2})">
+            <rect x="-4.5" y="-2" width="9" height="4" rx="1.2" fill="url(#${uid}-tag)" stroke="#64748B" stroke-width="0.6" />
+            <circle cx="-4.8" cy="-1.6" r="1.7" fill="url(#${uid}-tag)" />
+            <circle cx="-4.8" cy="1.6" r="1.7" fill="url(#${uid}-tag)" />
+            <circle cx="4.8" cy="-1.6" r="1.7" fill="url(#${uid}-tag)" />
+            <circle cx="4.8" cy="1.6" r="1.7" fill="url(#${uid}-tag)" />
+            <circle cx="0" cy="0" r="0.8" fill="#0075BE" />
+          </g>
+        </g>
+      `;
+    }
+
+    function teenyVectorSVG(status, uid, sizeClass = 'w-full h-full') {
+      if (status === 'loading') {
+        return `
+          <svg viewBox="0 0 120 120" class="teeny-svg ${sizeClass} overflow-visible" aria-hidden="true">
+            ${teenyDefs(uid)}
+            <ellipse cx="60" cy="103" rx="40" ry="5" fill="#001928" opacity="0.14" />
+            <g class="teeny-anim-trot-body">
+              <g class="teeny-anim-trot-tail">
+                <path d="M24 66 C12 58, 6 46, 11 38 C16 42, 20 49, 27 59 Z" fill="url(#${uid}-ear)" />
+                <path d="M12 43 C9 50, 13 58, 22 65" stroke="#F6BA77" stroke-width="2.2" stroke-linecap="round" fill="none" />
+              </g>
+              <g class="teeny-anim-leg-b"><path d="M34 78 L30 98 C30 100, 35 101, 37 99 L39 79 Z" fill="#762B0E" /></g>
+              <g class="teeny-anim-leg-a"><path d="M77 78 L81 98 C81 100, 86 101, 87 98 L83 78 Z" fill="#762B0E" /></g>
+              <path d="M23 64 C23 53, 40 52, 62 53 C77 53, 86 56, 89 66 C90 76, 79 82, 56 82 C35 82, 23 76, 23 64 Z" fill="url(#${uid}-coat)" />
+              <path d="M30 76 C40 84, 52 85, 65 83 C74 82, 82 80, 87 74 C80 79, 44 80, 30 76 Z" fill="url(#${uid}-chest)" />
+              <path d="M80 61 C85 69, 93 74, 91 81 C85 83, 77 78, 76 70 Z" fill="url(#${uid}-chest)" />
+              <g class="teeny-anim-leg-a"><path d="M31 76 L26 99 C26 101, 32 102, 34 99 L38 77 Z" fill="url(#${uid}-coat)" /></g>
+              <g class="teeny-anim-leg-b"><path d="M74 76 L79 99 C79 101, 85 102, 86 99 L81 76 Z" fill="url(#${uid}-coat)" /></g>
+              <path d="M74 56 C79 59, 86 60, 91 56 L92 61 C86 65, 78 64, 73 60 Z" fill="#0075BE" />
+              ${teenyBoneTag(uid, 86, 61, 'teeny-anim-tag-swing')}
+              <g transform="translate(0, -2)">
+                <path d="M74 42 C74 30, 89 28, 96 36 C103 41, 111 43, 112 48 C112 54, 102 56, 93 55 C83 56, 75 51, 74 42 Z" fill="url(#${uid}-coat)" />
+                <ellipse cx="94" cy="39" rx="2.6" ry="1.6" fill="#F6BA77" />
+                <g class="teeny-anim-blink">
+                  <circle cx="94.5" cy="42.5" r="2.9" fill="#1E1410" />
+                  <circle cx="95.4" cy="41.5" r="0.95" fill="#FFFFFF" />
+                </g>
+                <ellipse cx="111.5" cy="46.8" rx="4.2" ry="3.3" fill="url(#${uid}-nose)" stroke="#8F493E" stroke-width="0.6" />
+                <ellipse cx="110.5" cy="45.7" rx="1.4" ry="0.8" fill="#FFE6E1" opacity="0.85" />
+                <g class="teeny-anim-trot-ear">
+                  <path d="M81 36 C74 38, 70 50, 73 62 C75 68, 82 69, 85 63 C88 55, 88 42, 81 36 Z" fill="url(#${uid}-ear)" />
+                  <path d="M76 44 C74 52, 76 60, 80 65" stroke="#F6BA77" stroke-width="1.6" stroke-linecap="round" fill="none" />
+                </g>
+              </g>
+            </g>
+          </svg>
+        `;
+      }
+
+      if (status === 'alert') {
+        return `
+          <svg viewBox="0 0 120 120" class="teeny-svg ${sizeClass} overflow-visible" aria-hidden="true">
+            ${teenyDefs(uid)}
+            <ellipse cx="60" cy="105" rx="42" ry="5.5" fill="#001928" opacity="0.16" />
+            <g class="teeny-anim-ear-twitch">
+              <path d="M35 43 C24 47, 19 62, 23 76 C26 83, 34 82, 37 74 C40 64, 41 50, 35 43 Z" fill="url(#${uid}-ear)" />
+              <path d="M27 54 C24 63, 26 71, 30 77" stroke="#F6BA77" stroke-width="1.8" stroke-linecap="round" fill="none" />
+            </g>
+            <g class="teeny-anim-ear-twitch">
+              <path d="M85 43 C96 47, 101 62, 97 76 C94 83, 86 82, 83 74 C80 64, 79 50, 85 43 Z" fill="url(#${uid}-ear)" />
+              <path d="M93 54 C96 63, 94 71, 90 77" stroke="#F6BA77" stroke-width="1.8" stroke-linecap="round" fill="none" />
+            </g>
+            <path d="M36 52 C36 33, 84 33, 84 52 C84 66, 74 74, 60 74 C46 74, 36 66, 36 52 Z" fill="url(#${uid}-coat)" />
+            <ellipse cx="49" cy="46" rx="3.5" ry="2" fill="#F6BA77" />
+            <ellipse cx="71" cy="46" rx="3.5" ry="2" fill="#F6BA77" />
+            <g class="teeny-anim-eyes-scan">
+              <g class="teeny-anim-blink">
+                <circle cx="49" cy="52.5" r="4.1" fill="#1E1410" />
+                <circle cx="50.3" cy="51" r="1.3" fill="#FFFFFF" />
+                <circle cx="71" cy="52.5" r="4.1" fill="#1E1410" />
+                <circle cx="72.3" cy="51" r="1.3" fill="#FFFFFF" />
+              </g>
+            </g>
+            <g class="teeny-anim-blanket">
+              <path d="M18 76 C22 63, 40 60, 60 60 C80 60, 98 63, 102 76 C105 88, 101 102, 92 104 L28 104 C19 102, 15 88, 18 76 Z" fill="url(#${uid}-blanket)" />
+              <path d="M21 74 C34 66, 86 66, 99 74 C96 81, 82 83, 60 83 C38 83, 24 81, 21 74 Z" fill="#38A3E8" opacity="0.45" />
+            </g>
+            <path d="M51 64 C51 58, 69 58, 69 64 C69 70, 64 73, 60 73 C56 73, 51 70, 51 64 Z" fill="#B85228" />
+            <ellipse cx="60" cy="64.5" rx="6.2" ry="4.6" fill="url(#${uid}-nose)" stroke="#8F493E" stroke-width="0.7" />
+            <ellipse cx="58.2" cy="63" rx="2.1" ry="1.1" fill="#FFE6E1" opacity="0.9" />
+            <ellipse cx="42" cy="73" rx="5.5" ry="3.6" fill="url(#${uid}-chest)" />
+            <ellipse cx="78" cy="73" rx="5.5" ry="3.6" fill="url(#${uid}-chest)" />
+          </svg>
+        `;
+      }
+
+      const isCelebrate = status === 'celebrate';
+      const isPending = status === 'pending';
+
+      return `
+        <svg viewBox="0 0 120 120" class="teeny-svg ${sizeClass} overflow-visible" aria-hidden="true">
+          ${teenyDefs(uid)}
+          ${isCelebrate ? `
+            <g pointer-events="none">
+              <rect x="18" y="26" width="5" height="3" rx="1" fill="#0075BE" class="teeny-anim-confetti" style="--tx:-12px;--ty:-20px;--rot:-120deg" />
+              <rect x="96" y="28" width="5" height="3" rx="1" fill="#38BDF8" class="teeny-anim-confetti" style="--tx:14px;--ty:-22px;--rot:140deg;animation-delay:.2s" />
+              <circle cx="26" cy="18" r="2.3" fill="#FBBF24" class="teeny-anim-star" />
+              <circle cx="93" cy="16" r="2.3" fill="#0075BE" class="teeny-anim-star" style="animation-delay:.35s" />
+              <path d="M60 8 L61.8 12.2 L66 14 L61.8 15.8 L60 20 L58.2 15.8 L54 14 L58.2 12.2 Z" fill="#F59E0B" class="teeny-anim-star" />
+            </g>
+          ` : ''}
+          <ellipse cx="60" cy="106" rx="34" ry="5" fill="#001928" opacity="0.16" class="${isCelebrate ? 'teeny-anim-shadow-hop' : ''}" />
+          <g class="${isCelebrate ? 'teeny-anim-hop' : 'teeny-anim-breathe'}">
+            <g class="${isCelebrate ? 'teeny-anim-tail-fast' : 'teeny-anim-tail-idle'}">
+              <path d="M35 88 C18 83, 11 69, 17 56 C22 61, 27 71, 39 81 Z" fill="url(#${uid}-ear)" />
+              <path d="M18 62 C16 71, 22 80, 33 85" stroke="#F6BA77" stroke-width="2.4" stroke-linecap="round" fill="none" />
+            </g>
+            <path d="M36 74 C34 59, 46 54, 61 54 C76 54, 86 60, 84 76 C83 92, 76 102, 60 102 C44 102, 37 92, 36 74 Z" fill="url(#${uid}-coat)" />
+            <path d="M44 63 C44 57, 76 57, 76 63 C79 74, 73 88, 60 91 C47 88, 41 74, 44 63 Z" fill="url(#${uid}-chest)" />
+            ${isCelebrate ? `
+              <path d="M43 76 C38 82, 38 90, 44 92 C49 92, 51 85, 49 77 Z" fill="url(#${uid}-chest)" />
+              <path d="M77 76 C82 82, 82 90, 76 92 C71 92, 69 85, 71 77 Z" fill="url(#${uid}-chest)" />
+            ` : `
+              <path d="M45 82 L43 101 C43 104, 51 104, 52 101 L52 83 Z" fill="url(#${uid}-coat)" />
+              <path d="M75 82 L77 101 C77 104, 69 104, 68 101 L68 83 Z" fill="url(#${uid}-coat)" />
+              <ellipse cx="47.5" cy="102" rx="5.2" ry="2.8" fill="url(#${uid}-chest)" />
+              <ellipse cx="72.5" cy="102" rx="5.2" ry="2.8" fill="url(#${uid}-chest)" />
+            `}
+            <path d="M44 58 C51 63, 69 63, 76 58 L77 63.5 C69 68.5, 51 68.5, 43 63.5 Z" fill="#0075BE" stroke="#00558C" stroke-width="0.7" />
+            ${teenyBoneTag(uid, 60, 64, isCelebrate ? 'teeny-anim-tag-swing' : '')}
+            <g class="${isPending ? 'teeny-anim-head-tilt' : ''}">
+              <g class="${isCelebrate ? 'teeny-anim-ear-bounce-l' : isPending ? 'teeny-anim-ear-cock' : 'teeny-anim-ear-l'}">
+                <path d="M39 30 C26 33, 20 49, 24 65 C26 73, 35 74, 39 66 C42 57, 43 40, 39 30 Z" fill="url(#${uid}-ear)" />
+                <path d="M29 42 C26 52, 28 62, 33 68" stroke="#F6BA77" stroke-width="2" stroke-linecap="round" fill="none" />
+              </g>
+              <g class="${isCelebrate ? 'teeny-anim-ear-bounce-r' : 'teeny-anim-ear-r'}">
+                <path d="M81 30 C94 33, 100 49, 96 65 C94 73, 85 74, 81 66 C78 57, 77 40, 81 30 Z" fill="url(#${uid}-ear)" />
+                <path d="M91 42 C94 52, 92 62, 87 68" stroke="#F6BA77" stroke-width="2" stroke-linecap="round" fill="none" />
+              </g>
+              <path d="M38 41 C38 22, 82 22, 82 41 C82 55, 73 62, 60 62 C47 62, 38 55, 38 41 Z" fill="url(#${uid}-coat)" />
+              <g class="${isPending ? 'teeny-anim-brow-raise' : ''}">
+                <ellipse cx="49.5" cy="34.5" rx="3.6" ry="2" fill="#F6BA77" />
+                <ellipse cx="70.5" cy="34.5" rx="3.6" ry="2" fill="#F6BA77" />
+              </g>
+              <g class="teeny-anim-blink">
+                <circle cx="49.5" cy="41.5" r="4.1" fill="#1E1410" />
+                <circle cx="50.8" cy="40" r="1.35" fill="#FFFFFF" />
+                <circle cx="70.5" cy="41.5" r="4.1" fill="#1E1410" />
+                <circle cx="71.8" cy="40" r="1.35" fill="#FFFFFF" />
+              </g>
+              <path d="M49 49 C49 43, 71 43, 71 49 C71 56, 65 59, 60 59 C55 59, 49 56, 49 49 Z" fill="#C96430" />
+              ${isCelebrate ? `
+                <path d="M55 55 Q60 62 65 55 Z" fill="#7F1D1D" />
+                <path d="M57 56 Q60 63 63 56 Z" fill="#F48C98" />
+              ` : `
+                <path d="M55.5 55.2 Q60 58 64.5 55.2" stroke="#5C2210" stroke-width="1.3" stroke-linecap="round" fill="none" />
+              `}
+              <ellipse cx="60" cy="49.2" rx="6.3" ry="4.5" fill="url(#${uid}-nose)" stroke="#8F493E" stroke-width="0.7" />
+              <ellipse cx="58.2" cy="47.8" rx="2.1" ry="1.05" fill="#FFE6E1" opacity="0.9" />
+            </g>
+            ${isPending ? `<text x="88" y="24" fill="#0075BE" font-size="16" font-weight="900">?</text>` : ''}
+          </g>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    const savedSessionPin = (() => {
+      try { return sessionStorage.getItem(SESSION_PIN_KEY) || ''; } catch (_) { return ''; }
+    })();
+
+    const state = {
+      weekStart: getMonday(new Date()),
+      managerPin: savedSessionPin,
+      isManager: Boolean(savedSessionPin),
+
+      // Synced data from Google Sheets (or Demo Fallback)
+      loading: true,
+      saving: false,
+      roster: [],
+      publishedRows: [],
+      workingRows: [], // Manager editable rows for current weekStart
+      activeSourceStatus: 'Published', // 'Draft' | 'Published' | 'New'
+      hasUnsavedEdits: false,
+      lastPublishedAt: null,
+      ptoRequests: [],
+
+      // Filters & Display
+      positionFilter: 'all',
+      groupMode: 'role', // 'role' | 'alpha'
+
+      // Modals & Drawers
+      pinModalOpen: false,
+      pinError: '',
+      ptoRequestModalOpen: false,
+      ptoInboxOpen: false,
+      ptoInboxFilter: 'all', // 'all' | 'Pending'
+      shiftModal: null, // { empId, empName, role, dayKey, dayDate, mode, start24, end24, station }
+      rosterModalOpen: false,
+      dragSource: null, // { empId, dayKey, value }
+
+      // Teeny Mascot & Toasts
+      teenyOpen: false,
+      teenyJustShrank: false,
+      teenyManualPose: null,
+      teenyThankYou: false,
+      teenyCelebrateMsg: '',
+      teenySound: true,
+      toast: null,
+    };
+
+    function playTeenyChime() {
+      if (!state.teenySound) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const notes = [
+          { freq: 587.33, start: 0, dur: 0.12 },
+          { freq: 783.99, start: 0.08, dur: 0.13 },
+          { freq: 987.77, start: 0.16, dur: 0.2 },
+        ];
+        for (const n of notes) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.freq, now + n.start);
+          gain.gain.setValueAtTime(0.06, now + n.start);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + n.start);
+          osc.stop(now + n.start + n.dur);
+        }
+      } catch (_) {}
+    }
+
+    function triggerTeenyThankYou() {
+      playTeenyChime();
+      state.teenyThankYou = true;
+      render();
+      setTimeout(() => {
+        state.teenyThankYou = false;
+        render();
+      }, 2400);
+    }
+
+    function showToast(message, type = 'success') {
+      state.toast = { message, type };
+      render();
+      setTimeout(() => {
+        if (state.toast && state.toast.message === message) {
+          state.toast = null;
+          render();
+        }
+      }, 4200);
+    }
+
+    // =========================================================================
+    // LOAD & SYNC LOGIC
+    // =========================================================================
+    async function loadScheduleForWeek(targetWeek = state.weekStart) {
+      state.loading = true;
+      state.weekStart = targetWeek;
+      render();
+
+      try {
+        const data = await apiGetWeekData(targetWeek, state.isManager ? state.managerPin : '');
+        if (!data.ok) {
+          if (data.authError) {
+            // Clear invalid sessionStorage PIN and fall back to Employee Read-Only view
+            state.managerPin = '';
+            state.isManager = false;
+            try { sessionStorage.removeItem(SESSION_PIN_KEY); } catch (_) {}
+            showToast('Manager session expired or PIN changed. Switched to Employee View.', 'error');
+            return await loadScheduleForWeek(targetWeek);
+          }
+          throw new Error(data.error || 'Failed to load schedule.');
+        }
+
+        state.roster = Array.isArray(data.roster) ? data.roster : [];
+        state.lastPublishedAt = data.lastPublishedAt || null;
+        state.ptoRequests = Array.isArray(data.ptoRequests) ? data.ptoRequests : [];
+
+        const allRows = Array.isArray(data.schedules) ? data.schedules : [];
+        const pubRows = allRows.filter((r) => r.PublishStatus === 'Published');
+        const draftRows = allRows.filter((r) => r.PublishStatus === 'Draft');
+
+        state.publishedRows = pubRows;
+
+        if (state.isManager) {
+          if (draftRows.length > 0) {
+            state.workingRows = draftRows.map((r) => ({ ...r }));
+            state.activeSourceStatus = 'Draft';
+          } else if (pubRows.length > 0) {
+            state.workingRows = pubRows.map((r) => ({ ...r }));
+            state.activeSourceStatus = 'Published';
+          } else {
+            // Initialize blank week from branch roster so manager can schedule immediately
+            state.workingRows = state.roster.map((emp) => {
+              const onLeave = emp.EmploymentStatus === 'On Leave';
+              return {
+                WeekStart: targetWeek,
+                EmployeeID: emp.EmployeeID,
+                EmployeeName: emp.EmployeeName,
+                RoleCategory: emp.RoleCategory,
+                EmploymentStatus: emp.EmploymentStatus || 'Active',
+                PublishStatus: 'Draft',
+                Mon: onLeave ? 'ON LEAVE' : 'OFF',
+                Tue: onLeave ? 'ON LEAVE' : 'OFF',
+                Wed: onLeave ? 'ON LEAVE' : 'OFF',
+                Thu: onLeave ? 'ON LEAVE' : 'OFF',
+                Fri: onLeave ? 'ON LEAVE' : 'OFF',
+                Sat: onLeave ? 'ON LEAVE' : 'OFF',
+                UpdatedAt: '',
+              };
+            });
+            state.activeSourceStatus = 'New';
+          }
+        } else {
+          state.workingRows = [];
+        }
+
+        state.hasUnsavedEdits = false;
+      } catch (err) {
+        showToast(err.message || 'Unable to reach Google Sheets backend.', 'error');
+      } finally {
+        state.loading = false;
+        render();
+      }
+    }
+
+    // =========================================================================
+    // TEENY MASCOT CONTEXT & NON-SHIFTING EXPANDABLE STAGE
+    // =========================================================================
+    function computeTeenyContext() {
+      const displayRows = state.isManager ? state.workingRows : state.publishedRows;
+      const pendingCount = state.ptoRequests.filter((r) => r.Status === 'Pending').length;
+      const counts = computeDailyPositionCounts(displayRows);
+
+      let coveredDays = 0;
+      for (const dk of DAY_KEYS) {
+        const c = counts[dk];
+        if (c['Branch Management'] > 0 && c['Service Line'] > 0 && c.Banker > 0) {
+          coveredDays += 1;
+        }
+      }
+
+      if (state.loading || state.saving) {
+        return { status: 'loading', tooltip: state.saving ? 'Saving to Google Sheet...' : 'Syncing Google Sheet...', coveredDays, pendingCount };
+      }
+      if (state.teenyCelebrateMsg) {
+        return { status: 'celebrate', tooltip: state.teenyCelebrateMsg, coveredDays, pendingCount };
+      }
+      if (state.isManager && (state.ptoInboxOpen || pendingCount > 0)) {
+        return {
+          status: 'pending',
+          tooltip: pendingCount > 0 ? `${pendingCount} PTO request${pendingCount === 1 ? '' : 's'} pending` : 'Reviewing PTO Inbox',
+          coveredDays,
+          pendingCount,
+        };
+      }
+      if (displayRows.length > 0 && coveredDays < 6) {
+        return {
+          status: 'alert',
+          tooltip: `${6 - coveredDays} day${6 - coveredDays === 1 ? ' needs' : 's need'} full 3-role coverage`,
+          coveredDays,
+          pendingCount,
+        };
+      }
+      if (state.activeSourceStatus === 'Published' && !state.hasUnsavedEdits && displayRows.length > 0) {
+        return { status: 'celebrate', tooltip: 'All 6 days covered & published!', coveredDays, pendingCount };
+      }
+      return { status: 'idle', tooltip: '10th St Branch Ready!', coveredDays, pendingCount };
+    }
+
+    function renderTeenyMascot() {
+      const ctx = computeTeenyContext();
+      const effectiveStatus = state.teenyThankYou ? 'celebrate' : (state.teenyManualPose || ctx.status);
+      const meta = TEENY_META[effectiveStatus] || TEENY_META.idle;
+      const bubbleText = state.teenyThankYou
+        ? 'Thank you! Woof! ♥'
+        : state.teenyOpen
+          ? 'Woof! Click me again to shrink!'
+          : state.teenyManualPose
+            ? `Previewing "${meta.label}"`
+            : ctx.tooltip;
+
+      const poses = [
+        { id: 'auto', label: 'Auto' },
+        { id: 'idle', label: 'Idle' },
+        { id: 'celebrate', label: 'Celebrate' },
+        { id: 'pending', label: 'Pending' },
+        { id: 'alert', label: 'Alert' },
+        { id: 'loading', label: 'Loading' },
+      ];
+
+      return `
+        <div id="teeny-widget-root" class="relative inline-flex items-center gap-2.5 pl-3 border-l border-slate-200">
+          <!-- Fixed 64x64 layout slot prevents any navbar or schedule grid shift when Teeny expands -->
+          <div style="width:64px;height:64px" class="relative shrink-0 overflow-visible">
+            <button type="button" data-action="toggle-teeny"
+              aria-expanded="${state.teenyOpen ? 'true' : 'false'}"
+              style="${state.teenyOpen ? 'width:176px;height:176px' : 'width:64px;height:64px'}"
+              title="${state.teenyOpen ? 'Click Teeny to shrink back to 64px' : 'Click Teeny to expand mascot!'}"
+              class="${
+                state.teenyOpen
+                  ? 'teeny-expand-pop absolute left-0 top-0 z-50 p-2 rounded-2xl bg-gradient-to-b from-[#F8FBFF] to-[#EBF5FB] border-2 border-[#0075BE] shadow-2xl ring-4 ring-[#0075BE]/15 flex items-center justify-center cursor-pointer focus:outline-none'
+                  : `${state.teenyJustShrank ? 'teeny-shrink-pop ' : ''}group relative w-full h-full rounded-2xl bg-gradient-to-b from-[#F8FBFF] to-[#EBF5FB] border border-[#B3D9F2] hover:border-[#0075BE] shadow-sm hover:shadow-md transition-shadow flex items-center justify-center p-0.5 cursor-pointer focus:outline-none`
+              }">
+              ${teenyVectorSVG(effectiveStatus, state.teenyOpen ? 'exp' : 'nav', 'w-full h-full')}
+              <span class="absolute -bottom-0.5 -right-0.5 ${state.teenyOpen ? 'w-4 h-4' : 'w-3 h-3'} rounded-full border-2 border-white ${meta.dot} ${effectiveStatus === 'pending' || effectiveStatus === 'alert' ? 'animate-pulse' : ''}"></span>
+              ${state.teenyThankYou ? `
+                <span class="pointer-events-none absolute -top-2.5 -right-2 inline-flex items-center px-2 py-0.5 rounded-full bg-[#ED1C24] text-white text-[10px] font-extrabold shadow-sm animate-bounce">♥ Woof!</span>
+              ` : state.teenyOpen ? `
+                <span class="pointer-events-none absolute -top-2.5 right-2 inline-flex items-center px-2 py-0.5 rounded-full bg-[#0075BE] text-white text-[10px] font-extrabold shadow-sm">↺ Click to Shrink</span>
+              ` : ''}
+            </button>
+          </div>
+
+          <button type="button" data-action="toggle-teeny"
+            class="hidden lg:inline-flex relative items-center gap-1.5 px-3 py-1.5 rounded-2xl border text-left transition-all cursor-pointer shadow-xs ${meta.badge}">
+            <div class="flex flex-col leading-tight">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider opacity-80">Teeny • 10th St Mascot</span>
+              <span class="text-xs font-bold whitespace-nowrap">${esc(bubbleText)}</span>
+            </div>
+          </button>
+
+          ${state.teenyOpen ? `
+            <div style="top:186px" class="teeny-card-pop absolute left-0 z-50 w-[328px] sm:w-[360px] rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+              <div class="bg-[#001928] text-white px-4 py-3 flex items-center justify-between">
+                <div>
+                  <h3 class="text-xs font-extrabold tracking-wide">Teeny’s 10th Street Companion</h3>
+                  <p class="text-[10px] text-sky-200">Long-Haired Mini Dachshund • Click Teeny or ✕ to shrink</p>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-action="teeny-mute" class="px-2 py-1 rounded-lg text-[11px] text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer">${state.teenySound ? '🔊' : '🔇'}</button>
+                  <button type="button" data-action="close-teeny" class="px-2 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer">✕</button>
+                </div>
+              </div>
+              <div class="p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2 bg-[#F4F8FC] rounded-xl p-3 border border-[#B3D9F2]">
+                  <div>
+                    <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${meta.badge}">${esc(meta.label)}</span>
+                    <p class="text-xs font-bold text-[#001928] mt-1">“${esc(bubbleText)}”</p>
+                  </div>
+                  <button type="button" data-action="teeny-treat" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#0079C1] hover:bg-[#005E99] text-white text-[11px] font-bold cursor-pointer">♥ Treat</button>
+                </div>
+                <div>
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Preview Mascot States</div>
+                  <div class="flex flex-wrap gap-1">
+                    ${poses.map((p) => {
+                      const active = (p.id === 'auto' && !state.teenyManualPose) || state.teenyManualPose === p.id;
+                      return `<button type="button" data-action="teeny-pose" data-pose="${p.id}" class="px-2 py-1 rounded-md text-[11px] font-semibold border cursor-pointer ${active ? 'bg-[#0079C1] text-white border-[#0079C1]' : 'bg-[#F8FAFC] text-slate-600 border-slate-200 hover:border-[#0079C1]'}">${p.label}</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TOP HEADER BAR
+    // =========================================================================
+    function renderTopNav() {
+      const pendingCount = state.ptoRequests.filter((r) => r.Status === 'Pending').length;
+      const cloudLive = isLiveCloudMode();
+
+      return `
+        <header class="no-print sticky top-0 z-30 bg-white border-b border-slate-200 shadow-xs">
+          <div class="h-1.5 w-full bg-[#0079C1]"></div>
+          <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="flex items-center gap-2.5">
+                ${bmoLogoSVG('h-9')}
+                <div class="flex flex-col pl-2.5 border-l border-slate-200">
+                  <span class="text-sm font-extrabold tracking-tight text-[#001928] leading-tight">${esc(BRANCH_INFO.appName)}</span>
+                  <span class="text-[11px] font-semibold text-[#0079C1] leading-tight">BMO Bank – 10th Street Branch</span>
+                </div>
+              </div>
+
+              <div class="hidden xl:block pl-3 border-l border-slate-200">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-[#001928]">${esc(BRANCH_INFO.branchCode)}</span>
+                  <span class="text-xs font-semibold text-slate-700">${esc(BRANCH_INFO.branchName)}</span>
+                </div>
+                <p class="text-[11px] text-slate-500">${esc(BRANCH_INFO.address)}</p>
+              </div>
+
+              ${renderTeenyMascot()}
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- Backend Connection Indicator -->
+              ${cloudLive ? `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#ECFDF5] text-[#00875A] border border-[#A7F3D0]">
+                  <span class="w-2 h-2 rounded-full bg-[#00875A]"></span> Google Sheets Live
+                </span>
+              ` : `
+                <span title="Set APPS_SCRIPT_URL in index.html to connect Google Sheets. Demo PIN: 1010"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-300">
+                  <span class="w-2 h-2 rounded-full bg-amber-500"></span> Demo Mode – Local Storage
+                </span>
+              `}
+
+              <!-- Employee Request PTO Action (Always Available Without Login/PIN) -->
+              <button type="button" data-action="open-pto-request"
+                class="px-3.5 py-2 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] shadow-xs transition-colors cursor-pointer">
+                + Request PTO
+              </button>
+
+              ${state.isManager ? `
+                <button type="button" data-action="open-roster"
+                  class="px-3 py-2 rounded-lg text-xs font-semibold text-[#001928] bg-white border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] cursor-pointer">
+                  Roster & Leave
+                </button>
+
+                <button type="button" data-action="toggle-pto-inbox"
+                  class="px-3 py-2 rounded-lg text-xs font-bold text-[#001928] bg-white border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] inline-flex items-center gap-1.5 cursor-pointer">
+                  <span>PTO Inbox</span>
+                  ${pendingCount > 0 ? `
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#ED1C24] text-white tabular-nums">${pendingCount}</span>
+                  ` : `
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500 tabular-nums">0</span>
+                  `}
+                </button>
+
+                <button type="button" data-action="exit-manager"
+                  title="Lock Manager Mode and return to Read-Only Employee View"
+                  class="px-3 py-2 rounded-lg text-xs font-bold text-[#00875A] bg-[#ECFDF5] border border-[#A7F3D0] hover:bg-emerald-100 inline-flex items-center gap-1.5 cursor-pointer">
+                  <span>🔓 Manager Unlocked</span>
+                </button>
+              ` : `
+                <button type="button" data-action="open-pin-modal"
+                  title="Unlock Manager Mode with Branch PIN"
+                  class="px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-[#F8FAFC] border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] inline-flex items-center gap-1.5 cursor-pointer">
+                  <span>🔒 Manager Mode</span>
+                </button>
+              `}
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    // =========================================================================
+    // LOADING SKELETON & SCHEDULE MATRIX
+    // =========================================================================
+    function renderLoadingSkeleton() {
+      return `
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden animate-pulse">
+          <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-[#F8FAFC]">
+            <div class="h-4 w-48 bg-slate-200 rounded"></div>
+            <div class="h-4 w-36 bg-slate-200 rounded"></div>
+          </div>
+          <div class="divide-y divide-slate-200">
+            ${Array.from({ length: 7 }).map(() => `
+              <div class="grid grid-cols-7 gap-3 p-3.5 items-center">
+                <div class="space-y-2">
+                  <div class="h-3.5 w-32 bg-slate-200 rounded"></div>
+                  <div class="h-3 w-20 bg-slate-100 rounded"></div>
+                </div>
+                ${Array.from({ length: 6 }).map(() => `<div class="h-12 bg-slate-100 rounded-lg"></div>`).join('')}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderScheduleGrid(rows, editable) {
+      const daysMeta = getWeekDaysMeta(state.weekStart);
+      const dailyCounts = computeDailyPositionCounts(rows);
+
+      const filteredRows = state.positionFilter === 'all'
+        ? rows
+        : rows.filter((r) => r.RoleCategory === state.positionFilter);
+
+      const activeCount = filteredRows.filter((r) => r.EmploymentStatus !== 'On Leave').length;
+      const leaveCount = filteredRows.filter((r) => r.EmploymentStatus === 'On Leave').length;
+
+      const sections = state.groupMode === 'alpha'
+        ? [{ roleMeta: null, members: [...filteredRows].sort((a, b) => a.EmployeeName.localeCompare(b.EmployeeName)) }]
+        : ROLES.map((r) => ({ roleMeta: r, members: filteredRows.filter((m) => m.RoleCategory === r.id) })).filter((s) => s.members.length > 0);
+
+      if (!state.loading && rows.length === 0) {
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 p-12 text-center space-y-2.5 shadow-xs">
+            <div class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200">
+              Schedule Not Yet Published
+            </div>
+            <h2 class="text-base font-extrabold text-[#001928]">No Published Schedule for ${formatWeekRange(state.weekStart)}</h2>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">
+              Branch Management has not yet published shifts for this week. Need time off? Click <strong>+ Request PTO</strong> above at any time.
+            </p>
+          </div>
+        `;
+      }
+
+      const isPublishedClean = !editable || (state.activeSourceStatus === 'Published' && !state.hasUnsavedEdits);
+
+      return `
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden print-sheet">
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse min-w-[980px]">
+              <thead>
+                <tr class="bg-[#F8FAFC] border-b border-slate-200">
+                  <th class="sticky left-0 z-20 bg-[#F8FAFC] text-left px-3.5 py-3 w-[240px] min-w-[240px] border-r border-slate-200">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#001928]">Branch Staff & Weekly Hours</div>
+                    <div class="text-[10px] font-medium text-slate-500 mt-0.5">
+                      ${activeCount} Active${leaveCount > 0 ? ` • ${leaveCount} On Leave` : ''}
+                    </div>
+                  </th>
+                  ${daysMeta.map((day) => `
+                    <th class="text-left px-2.5 py-2.5 border-r last:border-r-0 border-slate-200 align-top ${day.isSaturday ? 'bg-[#EBF5FB]/35' : day.isFriday ? 'bg-sky-50/25' : ''}">
+                      <div>
+                        <span class="text-xs font-bold text-[#001928]">${day.short}</span>
+                        <span class="ml-1.5 text-xs font-semibold text-slate-500 tabular-nums">${day.monthDay}</span>
+                      </div>
+                      <div class="text-[10px] font-medium text-slate-500 mt-0.5 tabular-nums">${day.hours}</div>
+                    </th>
+                  `).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${sections.map((sec) => `
+                  ${sec.roleMeta ? `
+                    <tr class="bg-slate-100/85 border-y border-slate-200">
+                      <td colspan="7" class="px-3.5 py-1.5 text-[11px] font-bold text-[#001928]">
+                        <div class="flex items-center gap-2">
+                          <span class="inline-block w-2 h-2 rounded-full" style="background:${sec.roleMeta.accent}"></span>
+                          <span class="uppercase tracking-wider">${esc(sec.roleMeta.label)}</span>
+                          <span class="text-[10px] font-semibold text-slate-500">
+                            (${sec.members.filter((m) => m.EmploymentStatus !== 'On Leave').length} active${sec.members.some((m) => m.EmploymentStatus === 'On Leave') ? `, ${sec.members.filter((m) => m.EmploymentStatus === 'On Leave').length} on leave` : ''})
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  ` : ''}
+                  ${sec.members.map((row) => {
+                    const rInfo = ROLE_MAP[row.RoleCategory] || ROLES[1];
+                    const onLeave = row.EmploymentStatus === 'On Leave';
+                    const stats = rowWeeklyStats(row);
+
+                    if (onLeave) {
+                      return `
+                        <tr class="border-b border-slate-200/90 bg-slate-100/75 text-slate-500">
+                          <td class="sticky left-0 z-10 px-3.5 py-2.5 border-r border-slate-200 align-top bg-slate-100 print-compact">
+                            <div class="flex items-center justify-between gap-1.5">
+                              <span class="font-bold text-xs text-slate-500 line-through decoration-slate-400 truncate">${esc(row.EmployeeName)}</span>
+                              <span class="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300">ON LEAVE</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 mt-1 flex-wrap opacity-75">
+                              <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold border ${rInfo.badge}">${esc(rInfo.label)}</span>
+                              <span class="text-[10px] text-slate-400 font-mono">${esc(row.EmployeeID)}</span>
+                            </div>
+                            ${editable ? `
+                              <button type="button" data-action="quick-toggle-leave" data-emp-id="${esc(row.EmployeeID)}"
+                                class="no-print mt-2 text-[10px] font-bold text-[#0079C1] hover:underline cursor-pointer">
+                                ↺ Return to Active Duty
+                              </button>
+                            ` : `<div class="mt-1.5 text-[10px] text-slate-400">Excluded from active headcount</div>`}
+                          </td>
+                          ${daysMeta.map(() => `
+                            <td class="p-1.5 border-r last:border-r-0 border-slate-200/90 align-middle min-w-[148px] bg-slate-100/60 cursor-not-allowed select-none print-compact"
+                              title="${esc(row.EmployeeName)} is marked On Leave — shift scheduling disabled">
+                              <div class="min-h-[52px] rounded-lg border border-dashed border-slate-300 bg-slate-50/90 px-2 py-2 flex items-center justify-center">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-slate-200 text-slate-600">ON LEAVE</span>
+                              </div>
+                            </td>
+                          `).join('')}
+                        </tr>
+                      `;
+                    }
+
+                    return `
+                      <tr class="border-b border-slate-200/90 hover:bg-slate-50/60">
+                        <td class="sticky left-0 z-10 px-3.5 py-2.5 border-r border-slate-200 align-top bg-white print-compact">
+                          <div class="font-bold text-xs text-[#001928] truncate">${esc(row.EmployeeName)}</div>
+                          <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                            <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold border ${rInfo.badge}">${esc(rInfo.label)}</span>
+                            <span class="text-[10px] text-slate-400 font-mono">${esc(row.EmployeeID)}</span>
+                          </div>
+                          <div class="mt-2 flex items-center justify-between text-[11px] tabular-nums">
+                            <span class="font-semibold text-slate-700">${stats.hours}h <span class="text-[10px] font-normal text-slate-400">(${stats.shifts}d)</span></span>
+                            ${editable ? `
+                              <button type="button" data-action="quick-toggle-leave" data-emp-id="${esc(row.EmployeeID)}"
+                                class="no-print text-[10px] font-semibold text-amber-700 hover:underline cursor-pointer">
+                                Set Leave
+                              </button>
+                            ` : ''}
+                          </div>
+                        </td>
+                        ${daysMeta.map((day) => {
+                          const parsed = parseCellValue(row[day.key], row.EmploymentStatus);
+                          const cellAttrs = editable
+                            ? `data-drop-cell="1" data-emp-id="${esc(row.EmployeeID)}" data-day-key="${day.key}"`
+                            : '';
+
+                          if (parsed.kind === 'PTO') {
+                            return `
+                              <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-top min-w-[148px] print-compact" ${cellAttrs}>
+                                <div ${editable ? `data-action="open-shift-modal" data-emp-id="${esc(row.EmployeeID)}" data-day-key="${day.key}"` : ''}
+                                  class="min-h-[52px] rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] border-l-4 border-l-[#00875A] p-2 flex flex-col justify-center ${editable ? 'cursor-pointer hover:shadow-xs' : ''}">
+                                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#00875A]">Approved PTO</div>
+                                  <div class="text-[11px] font-semibold text-emerald-950 mt-0.5">Time Off (PTO)</div>
+                                </div>
+                              </td>
+                            `;
+                          }
+
+                          if (parsed.kind === 'SHIFT') {
+                            return `
+                              <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-top min-w-[148px] print-compact ${day.isSaturday ? 'bg-[#F8FAFC]/80' : ''}" ${cellAttrs}>
+                                <div ${editable ? `draggable="true" data-drag-emp="${esc(row.EmployeeID)}" data-drag-day="${day.key}" data-action="open-shift-modal" data-emp-id="${esc(row.EmployeeID)}" data-day-key="${day.key}"` : ''}
+                                  class="min-h-[52px] rounded-lg bg-white border p-2 shadow-2xs transition-all ${editable ? 'cursor-pointer hover:shadow-sm hover:border-[#0079C1]' : ''} ${
+                                    isPublishedClean ? 'border-slate-200 border-l-4 border-l-[#00875A]' : 'border-slate-200 border-l-4 border-l-[#0079C1]'
+                                  }">
+                                  <div class="text-[11px] font-bold text-[#001928] tabular-nums tracking-tight">${esc(parsed.timeLabel)}</div>
+                                  ${parsed.station ? `
+                                    <div class="mt-1">
+                                      <span class="inline-block px-1.5 py-0.5 rounded bg-[#F4F6F9] text-[#1E293B] text-[10px] font-medium truncate max-w-full border border-slate-200">${esc(parsed.station)}</span>
+                                    </div>
+                                  ` : ''}
+                                </div>
+                              </td>
+                            `;
+                          }
+
+                          // OFF cell
+                          return `
+                            <td class="group p-1.5 border-r last:border-r-0 border-slate-200 align-top min-w-[148px] print-compact ${day.isSaturday ? 'bg-[#F8FAFC]/80' : ''}" ${cellAttrs}>
+                              <div class="min-h-[52px] flex flex-col justify-between p-1">
+                                <span class="text-[10px] font-semibold text-slate-300">OFF</span>
+                                ${editable ? `
+                                  <button type="button" data-action="open-shift-modal" data-emp-id="${esc(row.EmployeeID)}" data-day-key="${day.key}"
+                                    class="no-print mt-1 opacity-0 group-hover:opacity-100 focus:opacity-100 w-full py-1 px-1.5 rounded border border-dashed border-slate-300 hover:border-[#0079C1] hover:bg-[#EBF5FB]/60 text-[10px] font-semibold text-slate-500 hover:text-[#0079C1] transition-all cursor-pointer">
+                                    + Assign
+                                  </button>
+                                ` : ''}
+                              </div>
+                            </td>
+                          `;
+                        }).join('')}
+                      </tr>
+                    `;
+                  }).join('')}
+                `).join('')}
+              </tbody>
+              <tfoot>
+                <tr class="bg-[#001928] text-white border-t-2 border-[#0079C1]">
+                  <td class="sticky left-0 z-10 bg-[#001928] px-3.5 py-2.5 border-r border-slate-700 align-top">
+                    <div class="text-xs font-bold uppercase tracking-wider">Daily Position Coverage</div>
+                    <div class="text-[10px] text-sky-200/80 mt-0.5">Active Scheduled Headcount (Excludes On Leave)</div>
+                  </td>
+                  ${daysMeta.map((day) => {
+                    const c = dailyCounts[day.key];
+                    return `
+                      <td class="px-2.5 py-2.5 border-r last:border-r-0 border-slate-700/80 align-top tabular-nums">
+                        <div class="space-y-1 text-[11px]">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-300">Branch Management</span>
+                            <span class="font-bold text-white">${c['Branch Management']}</span>
+                          </div>
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="text-sky-200">Service Line</span>
+                            <span class="font-bold text-white">${c['Service Line']}</span>
+                          </div>
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="text-teal-200">Banker</span>
+                            <span class="font-bold text-white">${c.Banker}</span>
+                          </div>
+                        </div>
+                      </td>
+                    `;
+                  }).join('')}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MAIN WORKSPACE VIEW (EMPLOYEE READ-ONLY OR UNLOCKED MANAGER MODE)
+    // =========================================================================
+    function renderMainWorkspace() {
+      const rowsToRender = state.isManager ? state.workingRows : state.publishedRows;
+      const isPubClean = state.activeSourceStatus === 'Published' && !state.hasUnsavedEdits;
+
+      return `
+        <div class="space-y-4">
+          <!-- Printable Landscape PDF Header -->
+          <div class="hidden print-flex items-center justify-between bg-white border border-slate-300 rounded-md px-4 py-2.5">
+            <div class="flex items-center gap-3">
+              ${bmoLogoSVG('h-8')}
+              <div class="border-l border-slate-300 pl-3">
+                <div class="text-xs font-extrabold text-[#001928]">${esc(BRANCH_INFO.appName)} • ${esc(BRANCH_INFO.branchName)}</div>
+                <div class="text-[10px] text-slate-600">${esc(BRANCH_INFO.branchCode)} • ${esc(BRANCH_INFO.address)}</div>
+              </div>
+            </div>
+            <div class="text-right tabular-nums">
+              <div class="text-xs font-bold text-[#0079C1]">Week of ${formatWeekRange(state.weekStart)}</div>
+              <div class="text-[10px] text-slate-500">
+                ${state.lastPublishedAt ? `Last Published: ${esc(formatTimestamp(state.lastPublishedAt))}` : 'Branch Schedule'}
+              </div>
+            </div>
+          </div>
+
+          <!-- Title & Publish Timestamp Banner -->
+          <div class="no-print flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#0079C1]">
+                ${esc(BRANCH_INFO.branchCode)} • ${esc(BRANCH_INFO.branchName)}
+              </div>
+              <h1 class="text-lg sm:text-xl font-extrabold text-[#001928]">
+                ${state.isManager ? 'Slap Stick Scheduler — Manager Schedule Builder' : 'Slap Stick Scheduler — Published Branch Schedule'}
+              </h1>
+              <p class="text-xs text-slate-500">
+                ${state.isManager
+                  ? 'Manager Mode Unlocked • Edit shifts, toggle On Leave status, review PTO Inbox, and save Draft or Publish to Google Sheets.'
+                  : `${esc(BRANCH_INFO.hoursLabel)} • Showing official Published shifts only.`
+                }
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              ${state.lastPublishedAt ? `
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 font-semibold shadow-2xs">
+                  <span class="w-2 h-2 rounded-full bg-[#00875A]"></span>
+                  Last Published: <strong class="text-[#001928] tabular-nums">${esc(formatTimestamp(state.lastPublishedAt))}</strong>
+                </span>
+              ` : `
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-semibold">
+                  Not Yet Published for This Week
+                </span>
+              `}
+            </div>
+          </div>
+
+          <!-- Controls & Action Toolbar -->
+          <div class="no-print bg-white rounded-xl border border-slate-200 p-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden">
+                <button type="button" data-action="nav-week" data-dir="-1" class="px-2.5 py-1.5 hover:bg-slate-100 text-slate-700 border-r border-slate-200 font-bold cursor-pointer">&larr;</button>
+                <button type="button" data-action="jump-current-week" class="px-3 py-1.5 text-xs font-bold text-[#001928] hover:bg-slate-50 tabular-nums cursor-pointer">
+                  ${formatWeekRange(state.weekStart)}
+                </button>
+                <button type="button" data-action="nav-week" data-dir="1" class="px-2.5 py-1.5 hover:bg-slate-100 text-slate-700 border-l border-slate-200 font-bold cursor-pointer">&rarr;</button>
+              </div>
+
+              <button type="button" data-action="refresh-week" title="Reload latest rows from Google Sheets"
+                class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] hover:border-[#0079C1] text-xs font-semibold text-slate-700 cursor-pointer">
+                ↻ Sync
+              </button>
+
+              <div class="inline-flex rounded-lg bg-[#F4F6F9] p-0.5 border border-slate-200">
+                <button type="button" data-action="set-group" data-group="role" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${state.groupMode === 'role' ? 'bg-white text-[#0079C1] shadow-2xs' : 'text-slate-600'}">By Position</button>
+                <button type="button" data-action="set-group" data-group="alpha" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${state.groupMode === 'alpha' ? 'bg-white text-[#0079C1] shadow-2xs' : 'text-slate-600'}">A–Z</button>
+              </div>
+
+              <select id="pos-filter-select" class="rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-semibold text-[#001928] cursor-pointer">
+                <option value="all" ${state.positionFilter === 'all' ? 'selected' : ''}>All Positions</option>
+                ${ROLES.map((r) => `<option value="${esc(r.id)}" ${state.positionFilter === r.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              ${state.isManager ? `
+                ${state.hasUnsavedEdits ? `
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Unsaved Edits
+                  </span>
+                ` : isPubClean ? `
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#00875A] text-xs font-bold">
+                    Published
+                  </span>
+                ` : `
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF5FB] border border-[#99CFEF] text-[#0079C1] text-xs font-bold">
+                    Saved Draft
+                  </span>
+                `}
+
+                <button type="button" data-action="copy-prev-week" ${state.saving ? 'disabled' : ''}
+                  class="px-3 py-2 rounded-lg text-xs font-semibold text-[#001928] bg-white border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] disabled:opacity-50 cursor-pointer">
+                  Copy Prev Week
+                </button>
+
+                <button type="button" data-action="save-draft" ${state.saving ? 'disabled' : ''}
+                  class="px-3.5 py-2 rounded-lg text-xs font-bold text-[#0079C1] bg-[#EBF5FB] border border-[#99CFEF] hover:bg-sky-100 disabled:opacity-50 cursor-pointer">
+                  ${state.saving ? 'Saving...' : 'Save Draft'}
+                </button>
+
+                <button type="button" data-action="publish-schedule" ${state.saving ? 'disabled' : ''}
+                  class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#00875A] hover:bg-emerald-700 shadow-xs disabled:opacity-50 cursor-pointer">
+                  ${state.saving ? 'Publishing...' : 'Publish Schedule'}
+                </button>
+              ` : ''}
+
+              <button type="button" data-action="print-page"
+                class="px-3 py-2 rounded-lg text-xs font-semibold text-[#001928] bg-white border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] cursor-pointer">
+                Print / PDF
+              </button>
+            </div>
+          </div>
+
+          ${state.loading ? renderLoadingSkeleton() : renderScheduleGrid(rowsToRender, state.isManager)}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MODALS & SLIDE-OVER PTO INBOX DRAWER
+    // =========================================================================
+    function renderManagerPinModal() {
+      if (!state.pinModalOpen) return '';
+      return `
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 no-print">
+          <form id="manager-pin-form" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-sm p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              ${bmoLogoSVG('h-8')}
+              <button type="button" data-action="close-pin-modal" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2 cursor-pointer">&times;</button>
+            </div>
+            <div>
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#0079C1]">Manager Mode Access</div>
+              <h2 class="text-base font-extrabold text-[#001928] mt-0.5">Enter Branch Manager PIN</h2>
+              <p class="text-xs text-slate-500 mt-1">
+                Verified once against Google Apps Script and stored in <code class="bg-slate-100 px-1 rounded">sessionStorage</code> for this browser session.
+              </p>
+            </div>
+            <input type="password" name="pin" required autofocus maxlength="16" placeholder="••••"
+              class="w-full text-center text-2xl tracking-[0.4em] font-mono font-bold rounded-xl border-2 border-slate-300 focus:border-[#0079C1] focus:outline-none py-2.5 text-[#001928]" />
+            ${state.pinError ? `
+              <div class="p-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-bold text-[#ED1C24] text-center">
+                ${esc(state.pinError)}
+              </div>
+            ` : ''}
+            ${!isLiveCloudMode() ? `
+              <p class="text-[11px] text-center text-slate-400">Demo Mode Manager PIN: <strong class="font-mono text-slate-600">1010</strong></p>
+            ` : ''}
+            <div class="flex justify-end gap-2 pt-1">
+              <button type="button" data-action="close-pin-modal" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+              <button type="submit" ${state.saving ? 'disabled' : ''} class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] disabled:opacity-50 cursor-pointer">
+                ${state.saving ? 'Verifying...' : 'Unlock Manager Mode'}
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderEmployeePtoModal() {
+      if (!state.ptoRequestModalOpen) return '';
+      const activeStaff = state.roster.filter((r) => r.EmploymentStatus !== 'On Leave');
+
+      return `
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 no-print">
+          <form id="pto-submit-form" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 bg-[#001928] text-white flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold">Submit Branch Time-Off (PTO) Request</h2>
+                <p class="text-xs text-sky-200 mt-0.5">BMO Bank – 10th Street Branch • Sent directly to Manager PTO Inbox</p>
+              </div>
+              <button type="button" data-action="close-pto-request" class="text-slate-300 hover:text-white text-lg font-bold px-2 cursor-pointer">&times;</button>
+            </div>
+            <div class="p-5 space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-[#001928] mb-1">Employee Name (Active Roster)</label>
+                <select name="employeeName" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-[#001928]">
+                  <option value="">Select your name...</option>
+                  ${activeStaff.map((emp) => `
+                    <option value="${esc(emp.EmployeeName)}">${esc(emp.EmployeeName)} — ${esc(emp.RoleCategory)}</option>
+                  `).join('')}
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-[#001928] mb-1">Start Date</label>
+                  <input type="date" name="startDate" value="${state.weekStart}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold tabular-nums" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-[#001928] mb-1">End Date</label>
+                  <input type="date" name="endDate" value="${state.weekStart}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold tabular-nums" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[#001928] mb-1">Notes <span class="font-normal text-slate-400">(Optional)</span></label>
+                <textarea name="notes" rows="2" placeholder="Vacation, appointment, family event..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-[#001928]"></textarea>
+              </div>
+              <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+                <button type="button" data-action="close-pto-request" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+                <button type="submit" ${state.saving ? 'disabled' : ''} class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] disabled:opacity-50 cursor-pointer">
+                  ${state.saving ? 'Submitting...' : 'Submit PTO Request'}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    // Non-blocking slide-over drawer so Manager can inspect live weekly coverage alongside PTO approvals!
+    function renderPtoInboxDrawer() {
+      if (!state.isManager || !state.ptoInboxOpen) return '';
+      const pendingCount = state.ptoRequests.filter((r) => r.Status === 'Pending').length;
+      const list = state.ptoInboxFilter === 'Pending'
+        ? state.ptoRequests.filter((r) => r.Status === 'Pending')
+        : state.ptoRequests;
+
+      return `
+        <aside class="no-print fixed top-0 right-0 z-40 h-screen w-full max-w-md bg-white border-l border-slate-200 shadow-2xl flex flex-col drawer-slide-in">
+          <div class="px-5 py-4 bg-[#001928] text-white flex items-center justify-between">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold">Manager PTO Inbox</h2>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#ED1C24] text-white tabular-nums">${pendingCount} Pending</span>
+              </div>
+              <p class="text-[11px] text-sky-200 mt-0.5">Compare against the schedule grid on the left before approving</p>
+            </div>
+            <button type="button" data-action="close-pto-inbox" class="text-slate-300 hover:text-white text-lg font-bold px-2 cursor-pointer">&times;</button>
+          </div>
+
+          <div class="px-4 py-2.5 bg-[#F8FAFC] border-b border-slate-200 flex items-center justify-between">
+            <div class="inline-flex rounded-lg bg-white p-0.5 border border-slate-200">
+              <button type="button" data-action="pto-inbox-filter" data-filter="all"
+                class="px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer ${state.ptoInboxFilter === 'all' ? 'bg-[#0079C1] text-white' : 'text-slate-600'}">
+                All (${state.ptoRequests.length})
+              </button>
+              <button type="button" data-action="pto-inbox-filter" data-filter="Pending"
+                class="px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer ${state.ptoInboxFilter === 'Pending' ? 'bg-[#0079C1] text-white' : 'text-slate-600'}">
+                Pending (${pendingCount})
+              </button>
+            </div>
+            <span class="text-[11px] text-slate-500">Approving auto-sets cells to <strong>PTO</strong></span>
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-4 space-y-3">
+            ${list.length === 0 ? `
+              <div class="text-center py-12 text-xs text-slate-500">No PTO requests in this view.</div>
+            ` : list.map((req) => {
+              const empMeta = state.roster.find((e) => e.EmployeeName.toLowerCase() === String(req.EmployeeName || '').toLowerCase());
+              const roleBadge = ROLE_MAP[empMeta?.RoleCategory]?.badge || 'bg-slate-100 text-slate-700 border-slate-200';
+              return `
+                <div class="rounded-xl border border-slate-200 p-3.5 space-y-2.5 bg-white shadow-2xs">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="font-bold text-sm text-[#001928]">${esc(req.EmployeeName)}</div>
+                      <div class="flex items-center gap-1.5 mt-0.5">
+                        ${empMeta ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-semibold border ${roleBadge}">${esc(empMeta.RoleCategory)}</span>` : ''}
+                        <span class="text-[10px] font-mono text-slate-400">${esc(req.RequestID)}</span>
+                      </div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${
+                      req.Status === 'Pending'
+                        ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                        : req.Status === 'Approved'
+                          ? 'bg-[#ECFDF5] text-[#00875A] border border-[#A7F3D0]'
+                          : 'bg-slate-100 text-slate-600 border border-slate-200'
+                    }">${esc(req.Status)}</span>
+                  </div>
+
+                  <div class="text-xs bg-[#F4F6F9] rounded-lg px-3 py-2 flex items-center justify-between tabular-nums">
+                    <span><strong>Dates:</strong> ${esc(req.StartDate)}${req.EndDate !== req.StartDate ? ` → ${esc(req.EndDate)}` : ''}</span>
+                    <button type="button" data-action="jump-to-date" data-date="${esc(req.StartDate)}"
+                      class="text-[11px] font-bold text-[#0079C1] hover:underline cursor-pointer">
+                      View Week &rarr;
+                    </button>
+                  </div>
+
+                  ${req.Notes ? `<p class="text-xs text-slate-600">“${esc(req.Notes)}”</p>` : ''}
+
+                  ${req.Status === 'Pending' ? `
+                    <div class="flex gap-2 pt-1">
+                      <button type="button" data-action="resolve-pto" data-id="${esc(req.RequestID)}" data-status="Approved" ${state.saving ? 'disabled' : ''}
+                        class="flex-1 py-2 rounded-lg text-xs font-bold text-white bg-[#00875A] hover:bg-emerald-700 disabled:opacity-50 cursor-pointer">
+                        ✓ Approve & Mark PTO
+                      </button>
+                      <button type="button" data-action="resolve-pto" data-id="${esc(req.RequestID)}" data-status="Denied" ${state.saving ? 'disabled' : ''}
+                        class="flex-1 py-2 rounded-lg text-xs font-bold text-[#ED1C24] bg-[#FEF2F2] hover:bg-red-100 border border-[#FECACA] disabled:opacity-50 cursor-pointer">
+                        ✕ Deny
+                      </button>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </aside>
+      `;
+    }
+
+    function renderShiftModal() {
+      if (!state.shiftModal) return '';
+      const m = state.shiftModal;
+      return `
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 no-print">
+          <form id="shift-edit-form" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="px-5 py-4 bg-[#001928] text-white flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold">${esc(m.empName)} — ${esc(m.dayKey)} (${esc(m.dayDate)})</h2>
+                <p class="text-xs text-sky-200 mt-0.5">${esc(m.role)} • Saved as <code class="text-white">"8:30 AM - 5:00 PM | Station"</code>, <code class="text-white">"OFF"</code>, or <code class="text-white">"PTO"</code></p>
+              </div>
+              <button type="button" data-action="close-shift-modal" class="text-slate-300 hover:text-white text-lg font-bold px-2 cursor-pointer">&times;</button>
+            </div>
+
+            <div class="p-5 space-y-4">
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Cell Type</label>
+                <div class="grid grid-cols-3 gap-2">
+                  ${[
+                    { id: 'SHIFT', label: 'Scheduled Shift' },
+                    { id: 'OFF', label: 'Day Off (OFF)' },
+                    { id: 'PTO', label: 'Approved PTO' },
+                  ].map((opt) => `
+                    <button type="button" data-action="shift-modal-kind" data-kind="${opt.id}"
+                      class="py-2 px-3 rounded-lg text-xs font-bold border cursor-pointer ${
+                        m.kind === opt.id ? 'bg-[#0079C1] text-white border-[#0079C1]' : 'bg-[#F8FAFC] text-slate-700 border-slate-200 hover:border-[#0079C1]'
+                      }">${opt.label}</button>
+                  `).join('')}
+                </div>
+              </div>
+
+              ${m.kind === 'SHIFT' ? `
+                <div>
+                  <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Quick Shift Presets</label>
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                    ${SHIFT_PRESETS.map((p) => `
+                      <button type="button" data-action="shift-preset" data-start="${p.start}" data-end="${p.end}"
+                        class="text-left p-2 rounded-lg border border-slate-200 hover:border-[#0079C1] hover:bg-[#EBF5FB]/50 cursor-pointer">
+                        <div class="text-xs font-bold text-[#001928]">${p.label}</div>
+                        <div class="text-[10px] text-slate-500 tabular-nums">${p.sub}</div>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-[#001928] mb-1">Start Time</label>
+                    <input type="time" id="shift-start-input" name="start24" value="${m.start24}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold tabular-nums" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-[#001928] mb-1">End Time</label>
+                    <input type="time" id="shift-end-input" name="end24" value="${m.end24}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold tabular-nums" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-[#001928] mb-1">Station / Desk Assignment <span class="font-normal text-slate-400">(Optional)</span></label>
+                  <input type="text" id="shift-station-input" name="station" value="${esc(m.station)}" placeholder="e.g., Teller Line 1, Drive-Thru, Banker Desk 1"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-[#001928]" />
+                  <div class="flex flex-wrap gap-1.5 mt-2">
+                    ${STATION_SUGGESTIONS.map((st) => `
+                      <button type="button" data-action="shift-station-chip" data-station="${esc(st)}"
+                        class="px-2 py-0.5 rounded text-[11px] font-medium border bg-[#F8FAFC] text-slate-600 border-slate-200 hover:border-[#0079C1] cursor-pointer">${esc(st)}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                <button type="button" data-action="close-shift-modal" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+                <button type="submit" class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] cursor-pointer">Apply Cell Update</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderRosterModal() {
+      if (!state.rosterModalOpen || !state.isManager) return '';
+      return `
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 no-print">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 bg-[#001928] text-white flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold">10th Street Branch Roster & "On Leave" Status</h2>
+                <p class="text-xs text-sky-200 mt-0.5">Toggle staff between Active and On Leave or add a new employee row</p>
+              </div>
+              <button type="button" data-action="close-roster" class="text-slate-300 hover:text-white text-lg font-bold px-2 cursor-pointer">&times;</button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-5 space-y-4">
+              <div class="border border-slate-200 rounded-xl divide-y divide-slate-200">
+                ${state.workingRows.map((r) => {
+                  const onLeave = r.EmploymentStatus === 'On Leave';
+                  return `
+                    <div class="p-3 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div class="flex items-center gap-2">
+                          <span class="text-xs font-bold ${onLeave ? 'line-through text-slate-500' : 'text-[#001928]'}">${esc(r.EmployeeName)}</span>
+                          <span class="text-[10px] font-mono text-slate-400">${esc(r.EmployeeID)}</span>
+                          ${onLeave ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase bg-amber-100 text-amber-900 border border-amber-300">ON LEAVE</span>` : ''}
+                        </div>
+                        <div class="mt-1">
+                          <select data-roster-role="${esc(r.EmployeeID)}" class="rounded border border-slate-200 bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-semibold text-[#001928]">
+                            ${ROLES.map((role) => `<option value="${esc(role.id)}" ${r.RoleCategory === role.id ? 'selected' : ''}>${esc(role.label)}</option>`).join('')}
+                          </select>
+                        </div>
+                      </div>
+                      <button type="button" data-action="quick-toggle-leave" data-emp-id="${esc(r.EmployeeID)}"
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                          onLeave
+                            ? 'bg-[#ECFDF5] text-[#00875A] border-[#A7F3D0] hover:bg-emerald-100'
+                            : 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100'
+                        }">
+                        ${onLeave ? '✓ Return to Active Duty' : '⏸ Place on Leave'}
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <form id="add-employee-form" class="bg-[#F8FAFC] rounded-xl border border-slate-200 p-4 space-y-3">
+                <div class="text-xs font-bold text-[#001928]">+ Add New Branch Staff Member</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <input type="text" name="name" required placeholder="Full Name" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
+                  <select name="role" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold">
+                    ${ROLES.map((r) => `<option value="${esc(r.id)}">${esc(r.label)}</option>`).join('')}
+                  </select>
+                  <button type="submit" class="py-2 px-3 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] cursor-pointer">Add to Schedule</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="px-5 py-3 bg-[#F8FAFC] border-t border-slate-200 flex justify-between items-center">
+              <span class="text-[11px] text-slate-500">Remember to click <strong>Save Draft</strong> or <strong>Publish Schedule</strong> to persist roster changes.</span>
+              <button type="button" data-action="close-roster" class="px-4 py-1.5 rounded-lg text-xs font-bold text-white bg-[#0079C1] cursor-pointer">Done</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MASTER RENDER & EVENT DELEGATION
+    // =========================================================================
+    function render() {
+      const root = document.getElementById('app');
+      root.innerHTML = `
+        <div class="min-h-screen flex flex-col bg-[#F4F6F9] text-[#1E293B]">
+          ${renderTopNav()}
+          ${state.toast ? `
+            <div class="no-print fixed bottom-5 left-5 z-50 max-w-md">
+              <div class="px-4 py-3 rounded-xl shadow-lg border text-xs font-bold ${
+                state.toast.type === 'error'
+                  ? 'bg-[#FEF2F2] border-[#ED1C24] text-[#991B1B]'
+                  : 'bg-[#001928] border-[#0079C1] text-white'
+              }">
+                ${esc(state.toast.message)}
+              </div>
+            </div>
+          ` : ''}
+          <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-4 transition-all ${state.isManager && state.ptoInboxOpen ? 'lg:pr-[460px]' : ''}">
+            ${renderMainWorkspace()}
+          </main>
+          ${renderPtoInboxDrawer()}
+          ${renderManagerPinModal()}
+          ${renderEmployeePtoModal()}
+          ${renderShiftModal()}
+          ${renderRosterModal()}
+        </div>
+      `;
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.teenyOpen) {
+        state.teenyOpen = false;
+        state.teenyJustShrank = true;
+        render();
+        setTimeout(() => { state.teenyJustShrank = false; }, 280);
+      }
+    });
+
+    document.addEventListener('click', async (e) => {
+      if (state.teenyOpen && !e.target.closest('#teeny-widget-root')) {
+        state.teenyOpen = false;
+        state.teenyJustShrank = true;
+        render();
+        setTimeout(() => { state.teenyJustShrank = false; }, 280);
+      }
+
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const act = btn.dataset.action;
+
+      if (act === 'toggle-teeny') {
+        state.teenyOpen = !state.teenyOpen;
+        if (state.teenyOpen) {
+          state.teenyJustShrank = false;
+          triggerTeenyThankYou();
+        } else {
+          state.teenyThankYou = false;
+          state.teenyJustShrank = true;
+          render();
+          setTimeout(() => { state.teenyJustShrank = false; }, 280);
+        }
+      } else if (act === 'close-teeny') {
+        state.teenyOpen = false;
+        state.teenyJustShrank = true;
+        render();
+        setTimeout(() => { state.teenyJustShrank = false; }, 280);
+      } else if (act === 'teeny-treat') {
+        triggerTeenyThankYou();
+      } else if (act === 'teeny-mute') {
+        state.teenySound = !state.teenySound;
+        render();
+      } else if (act === 'teeny-pose') {
+        state.teenyManualPose = btn.dataset.pose === 'auto' ? null : btn.dataset.pose;
+        render();
+      } else if (act === 'nav-week') {
+        const nextWeek = addDays(state.weekStart, Number(btn.dataset.dir) * 7);
+        await loadScheduleForWeek(nextWeek);
+      } else if (act === 'jump-current-week') {
+        await loadScheduleForWeek(getMonday(new Date()));
+      } else if (act === 'jump-to-date') {
+        const targetMon = getMonday(btn.dataset.date);
+        await loadScheduleForWeek(targetMon);
+      } else if (act === 'refresh-week') {
+        await loadScheduleForWeek(state.weekStart);
+        showToast('Synced latest data from backend.');
+      } else if (act === 'set-group') {
+        state.groupMode = btn.dataset.group;
+        render();
+      } else if (act === 'print-page') {
+        window.print();
+      } else if (act === 'open-pin-modal') {
+        state.pinModalOpen = true;
+        state.pinError = '';
+        render();
+      } else if (act === 'close-pin-modal') {
+        state.pinModalOpen = false;
+        state.pinError = '';
+        render();
+      } else if (act === 'exit-manager') {
+        state.managerPin = '';
+        state.isManager = false;
+        state.ptoInboxOpen = false;
+        state.rosterModalOpen = false;
+        try { sessionStorage.removeItem(SESSION_PIN_KEY); } catch (_) {}
+        await loadScheduleForWeek(state.weekStart);
+        showToast('Exited Manager Mode. Viewing Published Employee Schedule.');
+      } else if (act === 'open-pto-request') {
+        state.ptoRequestModalOpen = true;
+        render();
+      } else if (act === 'close-pto-request') {
+        state.ptoRequestModalOpen = false;
+        render();
+      } else if (act === 'toggle-pto-inbox') {
+        state.ptoInboxOpen = !state.ptoInboxOpen;
+        render();
+      } else if (act === 'close-pto-inbox') {
+        state.ptoInboxOpen = false;
+        render();
+      } else if (act === 'pto-inbox-filter') {
+        state.ptoInboxFilter = btn.dataset.filter;
+        render();
+      } else if (act === 'open-roster') {
+        state.rosterModalOpen = true;
+        render();
+      } else if (act === 'close-roster') {
+        state.rosterModalOpen = false;
+        render();
+      } else if (act === 'quick-toggle-leave') {
+        if (!state.isManager) return;
+        const empId = btn.dataset.empId;
+        const row = state.workingRows.find((r) => r.EmployeeID === empId);
+        if (!row) return;
+        const goingOnLeave = row.EmploymentStatus !== 'On Leave';
+        row.EmploymentStatus = goingOnLeave ? 'On Leave' : 'Active';
+        for (const dk of DAY_KEYS) {
+          row[dk] = goingOnLeave ? 'ON LEAVE' : 'OFF';
+        }
+        state.hasUnsavedEdits = true;
+        render();
+        showToast(`${row.EmployeeName} marked ${row.EmploymentStatus}. Click Save Draft or Publish to persist.`);
+      } else if (act === 'open-shift-modal') {
+        if (!state.isManager) return;
+        const row = state.workingRows.find((r) => r.EmployeeID === btn.dataset.empId);
+        if (!row || row.EmploymentStatus === 'On Leave') return;
+        const dayKey = btn.dataset.dayKey;
+        const dayIdx = DAY_KEYS.indexOf(dayKey);
+        const parsed = parseCellValue(row[dayKey], row.EmploymentStatus);
+        const defaultStation = row.RoleCategory === 'Branch Management'
+          ? 'Manager Office'
+          : row.RoleCategory === 'Banker'
+            ? 'Banker Desk 1'
+            : 'Teller Line 1';
+
+        state.shiftModal = {
+          empId: row.EmployeeID,
+          empName: row.EmployeeName,
+          role: row.RoleCategory,
+          dayKey,
+          dayDate: addDays(state.weekStart, dayIdx),
+          kind: parsed.kind === 'PTO' ? 'PTO' : parsed.kind === 'OFF' ? 'SHIFT' : parsed.kind,
+          start24: parsed.start24 || (dayKey === 'Sat' ? '08:30' : '08:30'),
+          end24: parsed.end24 || (dayKey === 'Sat' ? '13:15' : '17:00'),
+          station: parsed.station !== undefined ? parsed.station : defaultStation,
+        };
+        render();
+      } else if (act === 'close-shift-modal') {
+        state.shiftModal = null;
+        render();
+      } else if (act === 'shift-modal-kind') {
+        if (state.shiftModal) {
+          state.shiftModal.kind = btn.dataset.kind;
+          render();
+        }
+      } else if (act === 'shift-preset') {
+        const sEl = document.getElementById('shift-start-input');
+        const eEl = document.getElementById('shift-end-input');
+        if (sEl) sEl.value = btn.dataset.start;
+        if (eEl) eEl.value = btn.dataset.end;
+        if (state.shiftModal) {
+          state.shiftModal.start24 = btn.dataset.start;
+          state.shiftModal.end24 = btn.dataset.end;
+        }
+      } else if (act === 'shift-station-chip') {
+        const stEl = document.getElementById('shift-station-input');
+        if (stEl) stEl.value = btn.dataset.station;
+        if (state.shiftModal) state.shiftModal.station = btn.dataset.station;
+      } else if (act === 'copy-prev-week') {
+        if (!state.isManager) return;
+        state.saving = true;
+        render();
+        try {
+          const prevMonday = addDays(state.weekStart, -7);
+          const prevData = await apiGetWeekData(prevMonday, state.managerPin);
+          const prevRows = (prevData.schedules || []).filter((r) => r.PublishStatus === 'Draft');
+          const source = prevRows.length > 0 ? prevRows : (prevData.schedules || []).filter((r) => r.PublishStatus === 'Published');
+          if (source.length === 0) {
+            showToast(`No schedule found in ${prevMonday} to copy.`, 'error');
+          } else {
+            state.workingRows = source.map((r) => ({
+              ...r,
+              WeekStart: state.weekStart,
+              PublishStatus: 'Draft',
+              Mon: r.EmploymentStatus === 'On Leave' ? 'ON LEAVE' : (r.Mon === 'PTO' ? 'OFF' : r.Mon),
+              Tue: r.EmploymentStatus === 'On Leave' ? 'ON LEAVE' : (r.Tue === 'PTO' ? 'OFF' : r.Tue),
+              Wed: r.EmploymentStatus === 'On Leave' ? 'ON LEAVE' : (r.Wed === 'PTO' ? 'OFF' : r.Wed),
+              Thu: r.EmploymentStatus === 'On Leave' ? 'ON LEAVE' : (r.Thu === 'PTO' ? 'OFF' : r.Thu),
+              Fri: r.EmploymentStatus === 'On Leave' ? 'ON LEAVE' : (r.Fri === 'PTO' ? 'OFF' : r.Fri),
+              Sat: r.EmploymentStatus === 'On Leave' ? 'ON LEAVE' : (r.Sat === 'PTO' ? 'OFF' : r.Sat),
+            }));
+            state.hasUnsavedEdits = true;
+            showToast(`Copied ${source.length} staff rows from ${prevMonday}. Click Save Draft or Publish.`);
+          }
+        } catch (err) {
+          showToast(err.message || 'Failed copying previous week.', 'error');
+        } finally {
+          state.saving = false;
+          render();
+        }
+      } else if (act === 'save-draft' || act === 'publish-schedule') {
+        if (!state.isManager) return;
+        const isPublish = act === 'publish-schedule';
+        state.saving = true;
+        render();
+        try {
+          const res = await apiPostAction({
+            action: isPublish ? 'publishSchedule' : 'saveSchedule',
+            pin: state.managerPin,
+            weekStart: state.weekStart,
+            publishStatus: isPublish ? 'Published' : 'Draft',
+            rows: state.workingRows,
+          });
+          if (!res.ok) throw new Error(res.error || 'Failed saving schedule.');
+          if (isPublish) {
+            playTeenyChime();
+            state.teenyCelebrateMsg = 'Schedule Published!';
+            setTimeout(() => { state.teenyCelebrateMsg = ''; render(); }, 5000);
+          }
+          await loadScheduleForWeek(state.weekStart);
+          showToast(isPublish ? 'Schedule Published live to Employee View!' : 'Draft saved to Google Sheets.');
+        } catch (err) {
+          showToast(err.message || 'Error saving to Google Sheets.', 'error');
+        } finally {
+          state.saving = false;
+          render();
+        }
+      } else if (act === 'resolve-pto') {
+        if (!state.isManager) return;
+        const requestId = btn.dataset.id;
+        const status = btn.dataset.status;
+        state.saving = true;
+        render();
+        try {
+          const res = await apiPostAction({
+            action: 'resolvePTO',
+            pin: state.managerPin,
+            requestId,
+            status,
+          });
+          if (!res.ok) throw new Error(res.error || 'Failed updating PTO request.');
+          await loadScheduleForWeek(state.weekStart);
+          showToast(
+            status === 'Approved'
+              ? `PTO Approved! Updated ${res.updatedScheduleCells || 0} schedule cell(s) to "PTO".`
+              : 'PTO request marked Denied.'
+          );
+        } catch (err) {
+          showToast(err.message || 'Error resolving PTO.', 'error');
+        } finally {
+          state.saving = false;
+          render();
+        }
+      }
+    });
+
+    document.addEventListener('input', (e) => {
+      if (!state.shiftModal) return;
+      if (e.target.id === 'shift-start-input') state.shiftModal.start24 = e.target.value;
+      else if (e.target.id === 'shift-end-input') state.shiftModal.end24 = e.target.value;
+      else if (e.target.id === 'shift-station-input') state.shiftModal.station = e.target.value;
+    });
+
+    document.addEventListener('change', (e) => {
+      if (e.target.id === 'pos-filter-select') {
+        state.positionFilter = e.target.value;
+        render();
+      } else if (e.target.dataset.rosterRole) {
+        const empId = e.target.dataset.rosterRole;
+        const row = state.workingRows.find((r) => r.EmployeeID === empId);
+        if (row) {
+          row.RoleCategory = e.target.value;
+          state.hasUnsavedEdits = true;
+          render();
+        }
+      }
+    });
+
+    document.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+
+      if (form.id === 'manager-pin-form') {
+        const fd = new FormData(form);
+        const pin = String(fd.get('pin') || '').trim();
+        state.saving = true;
+        state.pinError = '';
+        render();
+        try {
+          const res = await apiPostAction({ action: 'verifyPin', pin });
+          if (!res.ok || !res.valid) {
+            state.pinError = res.error || 'Incorrect Manager PIN.';
+            state.saving = false;
+            render();
+            return;
+          }
+          state.managerPin = pin;
+          state.isManager = true;
+          state.pinModalOpen = false;
+          try { sessionStorage.setItem(SESSION_PIN_KEY, pin); } catch (_) {}
+          await loadScheduleForWeek(state.weekStart);
+          showToast('Manager Mode unlocked for this session!');
+        } catch (err) {
+          state.pinError = err.message || 'Unable to verify PIN.';
+        } finally {
+          state.saving = false;
+          render();
+        }
+      } else if (form.id === 'pto-submit-form') {
+        const fd = new FormData(form);
+        const employeeName = String(fd.get('employeeName') || '').trim();
+        const startDate = String(fd.get('startDate') || '').trim();
+        const endDate = String(fd.get('endDate') || '').trim();
+        const notes = String(fd.get('notes') || '').trim();
+
+        if (endDate < startDate) {
+          showToast('End Date cannot be before Start Date.', 'error');
+          return;
+        }
+
+        state.saving = true;
+        render();
+        try {
+          const res = await apiPostAction({
+            action: 'submitPTO',
+            employeeName,
+            startDate,
+            endDate,
+            notes,
+          });
+          if (!res.ok) throw new Error(res.error || 'Failed submitting PTO request.');
+          state.ptoRequestModalOpen = false;
+          if (state.isManager) await loadScheduleForWeek(state.weekStart);
+          showToast(`PTO request submitted for ${employeeName}!`);
+        } catch (err) {
+          showToast(err.message || 'Error submitting PTO request.', 'error');
+        } finally {
+          state.saving = false;
+          render();
+        }
+      } else if (form.id === 'shift-edit-form' && state.shiftModal) {
+        const m = state.shiftModal;
+        const row = state.workingRows.find((r) => r.EmployeeID === m.empId);
+        if (row && row.EmploymentStatus !== 'On Leave') {
+          if (m.kind === 'OFF') {
+            row[m.dayKey] = 'OFF';
+          } else if (m.kind === 'PTO') {
+            row[m.dayKey] = 'PTO';
+          } else {
+            const fd = new FormData(form);
+            const start24 = String(fd.get('start24') || m.start24);
+            const end24 = String(fd.get('end24') || m.end24);
+            const station = String(fd.get('station') || '');
+            if (end24 <= start24) {
+              showToast('Shift End Time must be after Start Time.', 'error');
+              return;
+            }
+            row[m.dayKey] = buildShiftCellString(start24, end24, station);
+          }
+          state.hasUnsavedEdits = true;
+        }
+        state.shiftModal = null;
+        render();
+      } else if (form.id === 'add-employee-form') {
+        const fd = new FormData(form);
+        const name = String(fd.get('name') || '').trim();
+        const role = String(fd.get('role') || 'Service Line');
+        if (!name) return;
+        const nextNum = 1001 + state.workingRows.length + Math.floor(Math.random() * 90);
+        const newEmp = {
+          WeekStart: state.weekStart,
+          EmployeeID: `BMO-${nextNum}`,
+          EmployeeName: name,
+          RoleCategory: role,
+          EmploymentStatus: 'Active',
+          PublishStatus: 'Draft',
+          Mon: 'OFF',
+          Tue: 'OFF',
+          Wed: 'OFF',
+          Thu: 'OFF',
+          Fri: 'OFF',
+          Sat: 'OFF',
+          UpdatedAt: new Date().toISOString(),
+        };
+        state.workingRows.push(newEmp);
+        state.roster.push({
+          EmployeeID: newEmp.EmployeeID,
+          EmployeeName: newEmp.EmployeeName,
+          RoleCategory: newEmp.RoleCategory,
+          EmploymentStatus: 'Active',
+        });
+        state.hasUnsavedEdits = true;
+        form.reset();
+        render();
+        showToast(`Added ${name} (${role}). Save Draft or Publish to persist.`);
+      }
+    });
+
+    // Manager Drag-and-Drop Shift Cell Copy/Move
+    document.addEventListener('dragstart', (e) => {
+      if (!state.isManager) return;
+      const card = e.target.closest('[data-drag-emp]');
+      if (!card) return;
+      const empId = card.dataset.dragEmp;
+      const dayKey = card.dataset.dragDay;
+      const row = state.workingRows.find((r) => r.EmployeeID === empId);
+      if (!row) return;
+      state.dragSource = { empId, dayKey, value: row[dayKey] };
+      e.dataTransfer.effectAllowed = 'move';
+    });
+
+    document.addEventListener('dragover', (e) => {
+      if (state.isManager && state.dragSource && e.target.closest('[data-drop-cell]')) {
+        e.preventDefault();
+      }
+    });
+
+    document.addEventListener('drop', (e) => {
+      if (!state.isManager || !state.dragSource) return;
+      const cell = e.target.closest('[data-drop-cell]');
+      if (!cell) return;
+      e.preventDefault();
+
+      const targetEmpId = cell.dataset.empId;
+      const targetDayKey = cell.dataset.dayKey;
+      const src = state.dragSource;
+      state.dragSource = null;
+
+      if (src.empId === targetEmpId && src.dayKey === targetDayKey) return;
+      const targetRow = state.workingRows.find((r) => r.EmployeeID === targetEmpId);
+      const srcRow = state.workingRows.find((r) => r.EmployeeID === src.empId);
+      if (!targetRow || targetRow.EmploymentStatus === 'On Leave' || !srcRow) return;
+
+      const displaced = targetRow[targetDayKey];
+      targetRow[targetDayKey] = src.value;
+      srcRow[src.dayKey] = displaced === 'PTO' ? 'PTO' : 'OFF';
+      state.hasUnsavedEdits = true;
+      render();
+      showToast(`Moved shift to ${targetRow.EmployeeName} (${targetDayKey}).`);
+    });
+
+    // Initial Boot
+    loadScheduleForWeek(state.weekStart);
+  </script>
+</body>
+</html>
