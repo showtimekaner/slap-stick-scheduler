@@ -88,6 +88,27 @@
     .teeny-card-pop { animation: teenyCardPop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
     .drawer-slide-in { animation: drawerSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
+    /* Mobile & Touchscreen Ergonomics */
+    .touch-scroll-x { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px)); }
+    .sticky-col-shadow { box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.08); }
+
+    /* Always show + Assign affordance on touch devices (phones & tablets without mouse hover) */
+    @media (hover: none), (pointer: coarse) {
+      .touch-assign-btn { opacity: 1 !important; }
+    }
+
+    /* Prevent iOS Safari automatic page zoom when tapping form inputs/selects on mobile */
+    @media (max-width: 767px) {
+      input:not([type="checkbox"]):not([type="radio"]):not([name="pin"]),
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+    }
+
     @media print {
       @page { size: landscape; margin: 0.25in; }
       html, body {
@@ -99,6 +120,7 @@
       }
       .no-print { display: none !important; }
       .print-flex { display: flex !important; }
+      .print-block { display: block !important; }
       .print-sheet {
         box-shadow: none !important;
         border: 1px solid #CBD5E1 !important;
@@ -207,6 +229,7 @@
     }
 
     function getWeekDaysMeta(weekStart) {
+      const todayISO = formatISO(new Date());
       return DAY_LABELS.map((dl, idx) => {
         const iso = addDays(weekStart, idx);
         const d = parseISO(iso);
@@ -214,11 +237,19 @@
           ...dl,
           index: idx,
           date: iso,
+          dayNum: d.getDate(),
           monthDay: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          isToday: iso === todayISO,
           isFriday: idx === 4,
           isSaturday: idx === 5,
         };
       });
+    }
+
+    function getDefaultMobileDay(weekStart) {
+      const days = getWeekDaysMeta(weekStart);
+      const todayMatch = days.find((d) => d.isToday);
+      return todayMatch ? todayMatch.key : 'Mon';
     }
 
     function formatWeekRange(weekStart) {
@@ -905,9 +936,12 @@
       lastPublishedAt: null,
       ptoRequests: [],
 
-      // Filters & Display
+      // Filters & Mobile Display
       positionFilter: 'all',
+      staffFilter: 'all',
       groupMode: 'role', // 'role' | 'alpha'
+      mobileView: 'staff', // 'staff' | 'day' | 'grid'
+      mobileDay: getDefaultMobileDay(getMonday(new Date())),
 
       // Modals & Drawers
       pinModalOpen: false,
@@ -1015,8 +1049,12 @@
     // LOAD & SYNC LOGIC
     // =========================================================================
     async function loadScheduleForWeek(targetWeek = state.weekStart) {
+      const weekChanged = targetWeek !== state.weekStart;
       state.loading = true;
       state.weekStart = targetWeek;
+      if (weekChanged) {
+        state.mobileDay = getDefaultMobileDay(targetWeek);
+      }
       render();
 
       try {
@@ -1088,6 +1126,11 @@
           state.workingRows = [];
         }
 
+        const activeRows = state.isManager ? state.workingRows : state.publishedRows;
+        if (state.staffFilter !== 'all' && !activeRows.some((r) => r.EmployeeID === state.staffFilter)) {
+          state.staffFilter = 'all';
+        }
+
         state.hasUnsavedEdits = false;
       } catch (err) {
         showToast(err.message || 'Unable to reach Google Sheets backend.', 'error');
@@ -1151,7 +1194,7 @@
       const bubbleText = state.teenyThankYou
         ? 'Thank you! Woof! ♥'
         : state.teenyOpen
-          ? 'Woof! Click me again to shrink!'
+          ? 'Woof! Tap me again to shrink!'
           : state.teenyManualPose
             ? `Previewing "${meta.label}"`
             : ctx.tooltip;
@@ -1166,24 +1209,23 @@
       ];
 
       return `
-        <div id="teeny-widget-root" class="relative inline-flex items-center gap-2.5 pl-3 border-l border-slate-200">
-          <!-- Fixed 64x64 layout slot prevents any navbar or schedule grid shift when Teeny expands -->
-          <div style="width:64px;height:64px" class="relative shrink-0 overflow-visible">
+        <div id="teeny-widget-root" class="relative inline-flex items-center gap-2 pl-2.5 sm:pl-3 border-l border-slate-200">
+          <!-- Fixed layout slot prevents any navbar or schedule grid shift when Teeny expands -->
+          <div class="relative w-12 h-12 sm:w-16 sm:h-16 shrink-0 overflow-visible">
             <button type="button" data-action="toggle-teeny"
               aria-expanded="${state.teenyOpen ? 'true' : 'false'}"
-              style="${state.teenyOpen ? 'width:176px;height:176px' : 'width:64px;height:64px'}"
-              title="${state.teenyOpen ? 'Click Teeny to shrink back to 64px' : 'Click Teeny to expand mascot!'}"
+              title="${state.teenyOpen ? 'Tap Teeny to shrink' : 'Tap Teeny to expand mascot!'}"
               class="${
                 state.teenyOpen
-                  ? 'teeny-expand-pop absolute left-0 top-0 z-50 p-2 rounded-2xl bg-gradient-to-b from-[#F8FBFF] to-[#EBF5FB] border-2 border-[#0075BE] shadow-2xl ring-4 ring-[#0075BE]/15 flex items-center justify-center cursor-pointer focus:outline-none'
+                  ? 'teeny-expand-pop absolute right-0 sm:right-auto sm:left-0 top-0 z-50 w-32 h-32 sm:w-44 sm:h-44 p-2 rounded-2xl bg-gradient-to-b from-[#F8FBFF] to-[#EBF5FB] border-2 border-[#0075BE] shadow-2xl ring-4 ring-[#0075BE]/15 flex items-center justify-center cursor-pointer focus:outline-none'
                   : `${state.teenyJustShrank ? 'teeny-shrink-pop ' : ''}group relative w-full h-full rounded-2xl bg-gradient-to-b from-[#F8FBFF] to-[#EBF5FB] border border-[#B3D9F2] hover:border-[#0075BE] shadow-sm hover:shadow-md transition-shadow flex items-center justify-center p-0.5 cursor-pointer focus:outline-none`
               }">
               ${teenyVectorSVG(effectiveStatus, state.teenyOpen ? 'exp' : 'nav', 'w-full h-full')}
               <span class="absolute -bottom-0.5 -right-0.5 ${state.teenyOpen ? 'w-4 h-4' : 'w-3 h-3'} rounded-full border-2 border-white ${meta.dot} ${effectiveStatus === 'pending' || effectiveStatus === 'alert' ? 'animate-pulse' : ''}"></span>
               ${state.teenyThankYou ? `
-                <span class="pointer-events-none absolute -top-2.5 -right-2 inline-flex items-center px-2 py-0.5 rounded-full bg-[#ED1C24] text-white text-[10px] font-extrabold shadow-sm animate-bounce">♥ Woof!</span>
+                <span class="pointer-events-none absolute -top-2.5 -right-1 inline-flex items-center px-2 py-0.5 rounded-full bg-[#ED1C24] text-white text-[10px] font-extrabold shadow-sm animate-bounce">♥ Woof!</span>
               ` : state.teenyOpen ? `
-                <span class="pointer-events-none absolute -top-2.5 right-2 inline-flex items-center px-2 py-0.5 rounded-full bg-[#0075BE] text-white text-[10px] font-extrabold shadow-sm">↺ Click to Shrink</span>
+                <span class="pointer-events-none absolute -top-2.5 right-1.5 inline-flex items-center px-2 py-0.5 rounded-full bg-[#0075BE] text-white text-[10px] font-extrabold shadow-sm whitespace-nowrap">↺ Shrink</span>
               ` : ''}
             </button>
           </div>
@@ -1197,11 +1239,11 @@
           </button>
 
           ${state.teenyOpen ? `
-            <div style="top:186px" class="teeny-card-pop absolute left-0 z-50 w-[328px] sm:w-[360px] rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+            <div class="teeny-card-pop fixed left-3 right-3 top-[196px] sm:absolute sm:left-0 sm:right-auto sm:top-[186px] z-50 sm:w-[360px] rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
               <div class="bg-[#001928] text-white px-4 py-3 flex items-center justify-between">
                 <div>
                   <h3 class="text-xs font-extrabold tracking-wide">Teeny’s Schedule Companion</h3>
-                  <p class="text-[10px] text-sky-200">Long-Haired Mini Dachshund • Click Teeny or ✕ to shrink</p>
+                  <p class="text-[10px] text-sky-200">Long-Haired Mini Dachshund • Tap Teeny or ✕ to shrink</p>
                 </div>
                 <div class="flex items-center gap-1">
                   <button type="button" data-action="teeny-mute" class="px-2 py-1 rounded-lg text-[11px] text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer">${state.teenySound ? '🔊' : '🔇'}</button>
@@ -1221,7 +1263,7 @@
                   <div class="flex flex-wrap gap-1">
                     ${poses.map((p) => {
                       const active = (p.id === 'auto' && !state.teenyManualPose) || state.teenyManualPose === p.id;
-                      return `<button type="button" data-action="teeny-pose" data-pose="${p.id}" class="px-2 py-1 rounded-md text-[11px] font-semibold border cursor-pointer ${active ? 'bg-[#0079C1] text-white border-[#0079C1]' : 'bg-[#F8FAFC] text-slate-600 border-slate-200 hover:border-[#0079C1]'}">${p.label}</button>`;
+                      return `<button type="button" data-action="teeny-pose" data-pose="${p.id}" class="px-2.5 py-1.5 sm:px-2 sm:py-1 rounded-md text-[11px] font-semibold border cursor-pointer ${active ? 'bg-[#0079C1] text-white border-[#0079C1]' : 'bg-[#F8FAFC] text-slate-600 border-slate-200 hover:border-[#0079C1]'}">${p.label}</button>`;
                     }).join('')}
                   </div>
                 </div>
@@ -1242,13 +1284,13 @@
       return `
         <header class="no-print sticky top-0 z-30 bg-white border-b border-slate-200 shadow-xs">
           <div class="h-1.5 w-full bg-[#0079C1]"></div>
-          <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <div class="flex items-center gap-2.5">
-                ${bmoLogoSVG('h-9')}
-                <div class="flex flex-col pl-2.5 border-l border-slate-200">
-                  <span class="text-sm font-extrabold tracking-tight text-[#001928] leading-tight">${esc(BRANCH_INFO.appName)}</span>
-                  <span class="text-[11px] font-semibold text-[#0079C1] leading-tight">${esc(BRANCH_INFO.subtitle)}</span>
+          <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+            <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+              <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                ${bmoLogoSVG('h-7 sm:h-9')}
+                <div class="flex flex-col pl-2 sm:pl-2.5 border-l border-slate-200 min-w-0">
+                  <span class="text-xs sm:text-sm font-extrabold tracking-tight text-[#001928] leading-tight truncate">${esc(BRANCH_INFO.appName)}</span>
+                  <span class="text-[10px] sm:text-[11px] font-semibold text-[#0079C1] leading-tight truncate">${esc(BRANCH_INFO.subtitle)}</span>
                 </div>
               </div>
 
@@ -1259,54 +1301,66 @@
               ${renderTeenyMascot()}
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-              <!-- Backend Connection Indicator -->
-              ${cloudLive ? `
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#ECFDF5] text-[#00875A] border border-[#A7F3D0]">
-                  <span class="w-2 h-2 rounded-full bg-[#00875A]"></span> Google Sheets Live
-                </span>
-              ` : `
-                <span title="Set APPS_SCRIPT_URL in index.html to connect Google Sheets. Demo PIN: ${DEMO_MANAGER_PIN}"
-                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-300">
-                  <span class="w-2 h-2 rounded-full bg-amber-500"></span> Demo Mode – Local Storage
-                </span>
-              `}
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-between sm:justify-end">
+              <div class="flex items-center gap-1.5">
+                <!-- Backend Connection Indicator -->
+                ${cloudLive ? `
+                  <span class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-[#ECFDF5] text-[#00875A] border border-[#A7F3D0]">
+                    <span class="w-2 h-2 rounded-full bg-[#00875A]"></span>
+                    <span class="sm:hidden">Live</span>
+                    <span class="hidden sm:inline">Google Sheets Live</span>
+                  </span>
+                ` : `
+                  <span title="Set APPS_SCRIPT_URL in index.html to connect Google Sheets. Demo PIN: ${DEMO_MANAGER_PIN}"
+                    class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-300">
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    <span class="sm:hidden">Demo</span>
+                    <span class="hidden sm:inline">Demo Mode – Local Storage</span>
+                  </span>
+                `}
+              </div>
 
-              <!-- Employee Request PTO Action (Always Available Without Login/PIN) -->
-              <button type="button" data-action="open-pto-request"
-                class="px-3.5 py-2 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] shadow-xs transition-colors cursor-pointer">
-                + Request PTO
-              </button>
-
-              ${state.isManager ? `
-                <button type="button" data-action="open-roster"
-                  class="px-3 py-2 rounded-lg text-xs font-bold text-[#001928] bg-white border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] inline-flex items-center gap-1.5 cursor-pointer">
-                  <span>Manage Roster</span>
-                  <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EBF5FB] text-[#0079C1] tabular-nums">${state.roster.length}</span>
+              <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <!-- Employee Request PTO Action (Always Available Without Login/PIN) -->
+                <button type="button" data-action="open-pto-request"
+                  class="px-3 sm:px-3.5 py-2 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] shadow-xs transition-colors cursor-pointer">
+                  + Request PTO
                 </button>
 
-                <button type="button" data-action="toggle-pto-inbox"
-                  class="px-3 py-2 rounded-lg text-xs font-bold text-[#001928] bg-white border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] inline-flex items-center gap-1.5 cursor-pointer">
-                  <span>PTO Inbox</span>
-                  ${pendingCount > 0 ? `
-                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#ED1C24] text-white tabular-nums">${pendingCount}</span>
-                  ` : `
-                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500 tabular-nums">0</span>
-                  `}
-                </button>
+                ${state.isManager ? `
+                  <button type="button" data-action="open-roster"
+                    class="px-2.5 sm:px-3 py-2 rounded-lg text-xs font-bold text-[#001928] bg-white border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] inline-flex items-center gap-1.5 cursor-pointer">
+                    <span>Roster</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EBF5FB] text-[#0079C1] tabular-nums">${state.roster.length}</span>
+                  </button>
 
-                <button type="button" data-action="exit-manager"
-                  title="Lock Manager Mode and return to Read-Only Employee View"
-                  class="px-3 py-2 rounded-lg text-xs font-bold text-[#00875A] bg-[#ECFDF5] border border-[#A7F3D0] hover:bg-emerald-100 inline-flex items-center gap-1.5 cursor-pointer">
-                  <span>🔓 Manager Unlocked</span>
-                </button>
-              ` : `
-                <button type="button" data-action="open-pin-modal"
-                  title="Unlock Manager Mode with Manager PIN"
-                  class="px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-[#F8FAFC] border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] inline-flex items-center gap-1.5 cursor-pointer">
-                  <span>🔒 Manager Mode</span>
-                </button>
-              `}
+                  <button type="button" data-action="toggle-pto-inbox"
+                    class="px-2.5 sm:px-3 py-2 rounded-lg text-xs font-bold text-[#001928] bg-white border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] inline-flex items-center gap-1.5 cursor-pointer">
+                    <span>PTO</span>
+                    <span class="hidden sm:inline">Inbox</span>
+                    ${pendingCount > 0 ? `
+                      <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#ED1C24] text-white tabular-nums">${pendingCount}</span>
+                    ` : `
+                      <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500 tabular-nums">0</span>
+                    `}
+                  </button>
+
+                  <button type="button" data-action="exit-manager"
+                    title="Lock Manager Mode and return to Read-Only Employee View"
+                    class="px-2.5 sm:px-3 py-2 rounded-lg text-xs font-bold text-[#00875A] bg-[#ECFDF5] border border-[#A7F3D0] hover:bg-emerald-100 inline-flex items-center gap-1 cursor-pointer">
+                    <span>🔓</span>
+                    <span class="hidden sm:inline">Manager Unlocked</span>
+                    <span class="sm:hidden">Lock</span>
+                  </button>
+                ` : `
+                  <button type="button" data-action="open-pin-modal"
+                    title="Unlock Manager Mode with Manager PIN"
+                    class="px-2.5 sm:px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-[#F8FAFC] border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] inline-flex items-center gap-1 cursor-pointer">
+                    <span>🔒</span>
+                    <span>Manager</span>
+                  </button>
+                `}
+              </div>
             </div>
           </div>
         </header>
@@ -1314,26 +1368,297 @@
     }
 
     // =========================================================================
-    // LOADING SKELETON & SCHEDULE MATRIX
+    // LOADING SKELETON & SCHEDULE MATRIX (MOBILE CARDS + DAY VIEW + FULL GRID)
     // =========================================================================
     function renderLoadingSkeleton() {
       return `
         <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden animate-pulse">
           <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-[#F8FAFC]">
-            <div class="h-4 w-48 bg-slate-200 rounded"></div>
-            <div class="h-4 w-36 bg-slate-200 rounded"></div>
+            <div class="h-4 w-36 sm:w-48 bg-slate-200 rounded"></div>
+            <div class="h-4 w-24 sm:w-36 bg-slate-200 rounded"></div>
           </div>
           <div class="divide-y divide-slate-200">
-            ${Array.from({ length: 7 }).map(() => `
-              <div class="grid grid-cols-7 gap-3 p-3.5 items-center">
-                <div class="space-y-2">
+            ${Array.from({ length: 5 }).map(() => `
+              <div class="p-4 space-y-2.5">
+                <div class="flex justify-between items-center">
                   <div class="h-3.5 w-32 bg-slate-200 rounded"></div>
-                  <div class="h-3 w-20 bg-slate-100 rounded"></div>
+                  <div class="h-3.5 w-16 bg-slate-100 rounded"></div>
                 </div>
-                ${Array.from({ length: 6 }).map(() => `<div class="h-12 bg-slate-100 rounded-lg"></div>`).join('')}
+                <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+                  ${Array.from({ length: 6 }).map(() => `<div class="h-10 bg-slate-100 rounded-lg"></div>`).join('')}
+                </div>
               </div>
             `).join('')}
           </div>
+        </div>
+      `;
+    }
+
+    function renderMobileStaffView(sections, filteredRows, daysMeta, dailyCounts, editable, isPublishedClean) {
+      if (filteredRows.length === 0) {
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-2 shadow-xs">
+            <p class="text-xs text-slate-500">No team members match the current filter.</p>
+            <button type="button" data-action="clear-all-filters" class="text-xs font-bold text-[#0079C1] hover:underline cursor-pointer">Reset Filters</button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-3">
+          ${sections.map((sec) => `
+            <div class="space-y-2.5">
+              ${sec.roleMeta ? `
+                <div class="flex items-center justify-between px-1 pt-1">
+                  <div class="flex items-center gap-2">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:${sec.roleMeta.accent}"></span>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#001928]">${esc(sec.roleMeta.label)}</span>
+                  </div>
+                  <span class="text-[11px] font-semibold text-slate-500 tabular-nums">
+                    ${sec.members.filter((m) => m.EmploymentStatus !== 'On Leave').length} active
+                  </span>
+                </div>
+              ` : ''}
+
+              ${sec.members.map((row) => {
+                const rInfo = ROLE_MAP[row.RoleCategory] || ROLES[1];
+                const onLeave = row.EmploymentStatus === 'On Leave';
+                const stats = rowWeeklyStats(row);
+
+                if (onLeave) {
+                  return `
+                    <div class="rounded-xl border border-slate-200 bg-slate-100/90 p-3.5 shadow-2xs">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                          <div class="font-bold text-sm text-slate-500 line-through truncate">${esc(row.EmployeeName)}</div>
+                          <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border ${rInfo.badge}">${esc(rInfo.label)}</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-amber-100 text-amber-900 border border-amber-300">ON LEAVE</span>
+                          </div>
+                        </div>
+                        ${editable ? `
+                          <button type="button" data-action="quick-toggle-leave" data-emp-id="${esc(row.EmployeeID)}"
+                            class="shrink-0 px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-[#0079C1] cursor-pointer">
+                            ↺ Return
+                          </button>
+                        ` : ''}
+                      </div>
+                    </div>
+                  `;
+                }
+
+                return `
+                  <div class="rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+                    <div class="px-3.5 py-2.5 bg-[#F8FAFC] border-b border-slate-200 flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="font-extrabold text-sm text-[#001928] truncate">${esc(row.EmployeeName)}</div>
+                        <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                          <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold border ${rInfo.badge}">${esc(rInfo.label)}</span>
+                          <span class="text-[10px] text-slate-400 font-mono">${esc(row.EmployeeID)}</span>
+                        </div>
+                      </div>
+                      <div class="text-right shrink-0 tabular-nums">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-white border border-slate-200 text-[#001928]">
+                          ${stats.hours}h <span class="ml-1 font-medium text-slate-400">(${stats.shifts}d)</span>
+                        </span>
+                        ${editable ? `
+                          <div class="mt-1">
+                            <button type="button" data-action="quick-toggle-leave" data-emp-id="${esc(row.EmployeeID)}"
+                              class="text-[10px] font-semibold text-amber-700 hover:underline cursor-pointer">
+                              Set Leave
+                            </button>
+                          </div>
+                        ` : ''}
+                      </div>
+                    </div>
+
+                    <div class="divide-y divide-slate-100">
+                      ${daysMeta.map((day) => {
+                        const parsed = parseCellValue(row[day.key], row.EmploymentStatus);
+                        const tapAttrs = editable
+                          ? `data-action="open-shift-modal" data-emp-id="${esc(row.EmployeeID)}" data-day-key="${day.key}"`
+                          : '';
+
+                        return `
+                          <div ${tapAttrs}
+                            class="px-3.5 py-2.5 flex items-center justify-between gap-3 ${day.isToday ? 'bg-sky-50/60' : ''} ${editable ? 'cursor-pointer active:bg-sky-100/60' : ''}">
+                            <div class="flex items-center gap-2 shrink-0 min-w-[92px]">
+                              <span class="text-xs font-extrabold text-[#001928] w-8">${day.short}</span>
+                              <span class="text-xs font-medium text-slate-500 tabular-nums">${day.monthDay}</span>
+                              ${day.isToday ? `<span class="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold uppercase bg-[#0079C1] text-white">Today</span>` : ''}
+                            </div>
+
+                            <div class="flex-1 flex items-center justify-end text-right min-w-0">
+                              ${parsed.kind === 'SHIFT' ? `
+                                <div class="inline-flex flex-col items-end min-w-0">
+                                  <div class="flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full shrink-0 ${isPublishedClean ? 'bg-[#00875A]' : 'bg-[#0079C1]'}"></span>
+                                    <span class="text-xs font-bold text-[#001928] tabular-nums">${esc(parsed.timeLabel)}</span>
+                                  </div>
+                                  ${parsed.station ? `
+                                    <span class="mt-0.5 px-1.5 py-0.2 rounded bg-[#F4F6F9] border border-slate-200 text-[10px] font-semibold text-slate-700 truncate max-w-[190px]">${esc(parsed.station)}</span>
+                                  ` : ''}
+                                </div>
+                              ` : parsed.kind === 'PTO' ? `
+                                <span class="px-2 py-0.5 rounded-md bg-[#ECFDF5] border border-[#A7F3D0] text-[11px] font-extrabold text-[#00875A]">
+                                  Approved PTO
+                                </span>
+                              ` : editable ? `
+                                <span class="px-2.5 py-1 rounded-md border border-dashed border-slate-300 text-[11px] font-semibold text-[#0079C1] bg-[#F8FAFC]">
+                                  OFF • + Assign
+                                </span>
+                              ` : `
+                                <span class="text-xs font-semibold text-slate-400">OFF</span>
+                              `}
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `).join('')}
+
+          <!-- Mobile Weekly Headcount Strip -->
+          <div class="rounded-xl bg-[#001928] text-white p-3.5 border-t-2 border-[#0079C1]">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-200 mb-2">Daily Active Headcount (Mon–Sat)</div>
+            <div class="grid grid-cols-6 gap-1.5 text-center tabular-nums">
+              ${daysMeta.map((day) => {
+                const c = dailyCounts[day.key];
+                const total = c['Branch Management'] + c['Service Line'] + c.Banker;
+                return `
+                  <button type="button" data-action="jump-mobile-day" data-day="${day.key}"
+                    class="rounded-lg py-1.5 px-1 border transition-colors cursor-pointer ${
+                      day.isToday ? 'bg-[#0079C1]/35 border-[#38BDF8]' : 'bg-white/5 border-white/10'
+                    }">
+                    <div class="text-[10px] font-bold text-slate-300">${day.short}</div>
+                    <div class="text-sm font-extrabold text-white mt-0.5">${total}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMobileDayView(sections, filteredRows, daysMeta, dailyCounts, editable, isPublishedClean) {
+      const selectedKey = DAY_KEYS.includes(state.mobileDay) ? state.mobileDay : 'Mon';
+      const selectedDay = daysMeta.find((d) => d.key === selectedKey) || daysMeta[0];
+      const dayRoleCounts = dailyCounts[selectedDay.key] || { 'Branch Management': 0, 'Service Line': 0, Banker: 0 };
+
+      return `
+        <div class="space-y-3">
+          <!-- 6-Day Thumb Selector -->
+          <div class="grid grid-cols-6 gap-1 bg-white p-1.5 rounded-xl border border-slate-200 shadow-2xs tabular-nums">
+            ${daysMeta.map((day) => {
+              const active = day.key === selectedDay.key;
+              const c = dailyCounts[day.key];
+              const total = c['Branch Management'] + c['Service Line'] + c.Banker;
+              return `
+                <button type="button" data-action="set-mobile-day" data-day="${day.key}"
+                  class="relative py-2 px-1 rounded-lg flex flex-col items-center justify-center transition-all cursor-pointer ${
+                    active
+                      ? 'bg-[#0079C1] text-white shadow-xs'
+                      : day.isToday
+                        ? 'bg-[#EBF5FB] text-[#001928] border border-[#99CFEF]'
+                        : 'text-slate-600 hover:bg-slate-50'
+                  }">
+                  <span class="text-[10px] font-extrabold uppercase">${day.short}</span>
+                  <span class="text-sm font-extrabold leading-tight mt-0.5">${day.dayNum}</span>
+                  <span class="mt-1 px-1.5 py-0.2 rounded-full text-[9px] font-bold ${
+                    active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                  }">${total} on</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Selected Day Coverage Banner -->
+          <div class="rounded-xl bg-[#001928] text-white p-3.5 space-y-2.5 shadow-xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-extrabold">${selectedDay.full}, ${selectedDay.monthDay}</h3>
+                ${selectedDay.isToday ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-[#0079C1] text-white">Today</span>` : ''}
+              </div>
+              <span class="text-xs font-semibold text-sky-200 tabular-nums">${selectedDay.hours}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-[11px] tabular-nums">
+              <div class="rounded-lg bg-white/10 px-2.5 py-1.5 flex items-center justify-between">
+                <span class="text-slate-300 truncate">Mgmt</span>
+                <span class="font-extrabold text-white ml-1">${dayRoleCounts['Branch Management']}</span>
+              </div>
+              <div class="rounded-lg bg-white/10 px-2.5 py-1.5 flex items-center justify-between">
+                <span class="text-sky-200 truncate">Service</span>
+                <span class="font-extrabold text-white ml-1">${dayRoleCounts['Service Line']}</span>
+              </div>
+              <div class="rounded-lg bg-white/10 px-2.5 py-1.5 flex items-center justify-between">
+                <span class="text-teal-200 truncate">Banker</span>
+                <span class="font-extrabold text-white ml-1">${dayRoleCounts.Banker}</span>
+              </div>
+            </div>
+          </div>
+
+          ${filteredRows.length === 0 ? `
+            <div class="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-2 shadow-xs">
+              <p class="text-xs text-slate-500">No team members match the current filter.</p>
+              <button type="button" data-action="clear-all-filters" class="text-xs font-bold text-[#0079C1] hover:underline cursor-pointer">Reset Filters</button>
+            </div>
+          ` : `
+            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden divide-y divide-slate-200">
+              ${sections.map((sec) => `
+                ${sec.roleMeta ? `
+                  <div class="bg-slate-100/85 px-3.5 py-1.5 flex items-center gap-2">
+                    <span class="inline-block w-2 h-2 rounded-full" style="background:${sec.roleMeta.accent}"></span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#001928]">${esc(sec.roleMeta.label)}</span>
+                  </div>
+                ` : ''}
+                ${sec.members.map((row) => {
+                  const rInfo = ROLE_MAP[row.RoleCategory] || ROLES[1];
+                  const onLeave = row.EmploymentStatus === 'On Leave';
+                  const parsed = parseCellValue(row[selectedDay.key], row.EmploymentStatus);
+                  const tapAttrs = editable && !onLeave
+                    ? `data-action="open-shift-modal" data-emp-id="${esc(row.EmployeeID)}" data-day-key="${selectedDay.key}"`
+                    : '';
+
+                  return `
+                    <div ${tapAttrs}
+                      class="p-3.5 flex items-center justify-between gap-3 ${onLeave ? 'bg-slate-100/70 opacity-75' : ''} ${editable && !onLeave ? 'cursor-pointer active:bg-sky-50' : ''}">
+                      <div class="min-w-0">
+                        <div class="font-bold text-sm ${onLeave ? 'line-through text-slate-500' : 'text-[#001928]'} truncate">${esc(row.EmployeeName)}</div>
+                        <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                          <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold border ${rInfo.badge}">${esc(rInfo.label)}</span>
+                        </div>
+                      </div>
+
+                      <div class="text-right shrink-0">
+                        ${onLeave ? `
+                          <span class="px-2 py-1 rounded text-[10px] font-extrabold uppercase bg-amber-100 text-amber-900 border border-amber-300">ON LEAVE</span>
+                        ` : parsed.kind === 'SHIFT' ? `
+                          <div class="rounded-lg bg-[#F8FAFC] border border-slate-200 border-l-4 ${isPublishedClean ? 'border-l-[#00875A]' : 'border-l-[#0079C1]'} px-2.5 py-1.5 text-right">
+                            <div class="text-xs font-extrabold text-[#001928] tabular-nums">${esc(parsed.timeLabel)}</div>
+                            ${parsed.station ? `<div class="text-[11px] font-medium text-slate-600 mt-0.5">${esc(parsed.station)}</div>` : ''}
+                          </div>
+                        ` : parsed.kind === 'PTO' ? `
+                          <span class="inline-block px-2.5 py-1 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-extrabold text-[#00875A]">
+                            Approved PTO
+                          </span>
+                        ` : editable ? `
+                          <span class="inline-block px-3 py-1.5 rounded-lg border border-dashed border-slate-300 bg-[#F8FAFC] text-xs font-semibold text-[#0079C1]">
+                            OFF • + Assign
+                          </span>
+                        ` : `
+                          <span class="text-xs font-semibold text-slate-400">OFF</span>
+                        `}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              `).join('')}
+            </div>
+          `}
         </div>
       `;
     }
@@ -1342,9 +1667,11 @@
       const daysMeta = getWeekDaysMeta(state.weekStart);
       const dailyCounts = computeDailyPositionCounts(rows);
 
-      const filteredRows = state.positionFilter === 'all'
-        ? rows
-        : rows.filter((r) => r.RoleCategory === state.positionFilter);
+      const filteredRows = rows.filter((r) => {
+        if (state.positionFilter !== 'all' && r.RoleCategory !== state.positionFilter) return false;
+        if (state.staffFilter !== 'all' && r.EmployeeID !== state.staffFilter) return false;
+        return true;
+      });
 
       const activeCount = filteredRows.filter((r) => r.EmploymentStatus !== 'On Leave').length;
       const leaveCount = filteredRows.filter((r) => r.EmploymentStatus === 'On Leave').length;
@@ -1357,7 +1684,7 @@
         if (editable) {
           if (state.roster.length === 0) {
             return `
-              <div class="bg-white rounded-xl border border-slate-200 p-12 text-center space-y-3 shadow-xs">
+              <div class="bg-white rounded-xl border border-slate-200 p-8 sm:p-12 text-center space-y-3 shadow-xs">
                 <div class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#EBF5FB] text-[#0079C1] border border-[#99CFEF]">
                   Fresh Roster
                 </div>
@@ -1376,7 +1703,7 @@
           }
 
           return `
-            <div class="bg-white rounded-xl border border-slate-200 p-12 text-center space-y-3 shadow-xs">
+            <div class="bg-white rounded-xl border border-slate-200 p-8 sm:p-12 text-center space-y-3 shadow-xs">
               <div class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
                 Empty Week
               </div>
@@ -1384,7 +1711,7 @@
               <p class="text-xs text-slate-500 max-w-md mx-auto">
                 This historical week has no saved schedule rows. You can populate it from your current ${state.roster.length}-person roster if needed.
               </p>
-              <div class="pt-1 flex items-center justify-center gap-2">
+              <div class="pt-1 flex flex-wrap items-center justify-center gap-2">
                 <button type="button" data-action="populate-week-from-roster"
                   class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] shadow-xs cursor-pointer">
                   Load Current Roster (${state.roster.length})
@@ -1399,15 +1726,15 @@
         }
 
         return `
-          <div class="bg-white rounded-xl border border-slate-200 p-12 text-center space-y-2.5 shadow-xs">
+          <div class="bg-white rounded-xl border border-slate-200 p-8 sm:p-12 text-center space-y-2.5 shadow-xs">
             <div class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200">
               Schedule Not Yet Published
             </div>
             <h2 class="text-base font-extrabold text-[#001928]">No Published Schedule for ${formatWeekRange(state.weekStart)}</h2>
             <p class="text-xs text-slate-500 max-w-md mx-auto">
               ${state.roster.length === 0
-                ? 'The team roster and weekly shifts have not been set up yet. Managers can click <strong>Manager Mode</strong> above to add staff and publish a schedule.'
-                : 'Management has not yet published shifts for this week. Need time off? Click <strong>+ Request PTO</strong> above at any time.'
+                ? 'The team roster and weekly shifts have not been set up yet. Managers can tap <strong>Manager</strong> above to add staff and publish a schedule.'
+                : 'Management has not yet published shifts for this week. Need time off? Tap <strong>+ Request PTO</strong> above at any time.'
               }
             </p>
           </div>
@@ -1417,199 +1744,235 @@
       const isPublishedClean = !editable || (state.activeSourceStatus === 'Published' && !state.hasUnsavedEdits);
 
       return `
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden print-sheet">
-          <div class="overflow-x-auto">
-            <table class="w-full border-collapse min-w-[980px]">
-              <thead>
-                <tr class="bg-[#F8FAFC] border-b border-slate-200">
-                  <th class="sticky left-0 z-20 bg-[#F8FAFC] text-left px-3.5 py-3 w-[240px] min-w-[240px] border-r border-slate-200">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-[11px] font-bold uppercase tracking-wider text-[#001928]">Team & Weekly Hours</span>
-                      ${editable ? `
-                        <button type="button" data-action="open-roster"
-                          class="no-print text-[10px] font-bold text-[#0079C1] hover:underline cursor-pointer">
-                          + Add / Remove
-                        </button>
-                      ` : ''}
-                    </div>
-                    <div class="text-[10px] font-medium text-slate-500 mt-0.5">
-                      ${activeCount} Active${leaveCount > 0 ? ` • ${leaveCount} On Leave` : ''}
-                    </div>
-                  </th>
-                  ${daysMeta.map((day) => `
-                    <th class="text-left px-2.5 py-2.5 border-r last:border-r-0 border-slate-200 align-top ${day.isSaturday ? 'bg-[#EBF5FB]/35' : day.isFriday ? 'bg-sky-50/25' : ''}">
-                      <div>
-                        <span class="text-xs font-bold text-[#001928]">${day.short}</span>
-                        <span class="ml-1.5 text-xs font-semibold text-slate-500 tabular-nums">${day.monthDay}</span>
+        <div class="space-y-3">
+          <!-- Mobile View Mode Switcher (Phones < 768px only; Tablets & Laptops use full matrix automatically) -->
+          <div class="md:hidden no-print bg-white rounded-xl border border-slate-200 p-1.5 shadow-2xs grid grid-cols-3 gap-1">
+            ${[
+              { id: 'staff', label: 'By Staff' },
+              { id: 'day', label: 'By Day' },
+              { id: 'grid', label: 'Full Grid' },
+            ].map((tab) => `
+              <button type="button" data-action="set-mobile-view" data-view="${tab.id}"
+                class="py-2 px-2 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
+                  state.mobileView === tab.id
+                    ? 'bg-[#0079C1] text-white shadow-2xs'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }">
+                ${tab.label}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Mobile Card / Day Views (< 768px when not in Full Grid mode) -->
+          ${state.mobileView !== 'grid' ? `
+            <div class="md:hidden no-print">
+              ${state.mobileView === 'day'
+                ? renderMobileDayView(sections, filteredRows, daysMeta, dailyCounts, editable, isPublishedClean)
+                : renderMobileStaffView(sections, filteredRows, daysMeta, dailyCounts, editable, isPublishedClean)
+              }
+            </div>
+          ` : ''}
+
+          <!-- Full Weekly Matrix (Always visible on >= 768px & Print; toggleable on Phones via "Full Grid") -->
+          <div class="${state.mobileView === 'grid' ? 'block' : 'hidden md:block'} print-block bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden print-sheet">
+            <div class="overflow-x-auto touch-scroll-x">
+              <table class="w-full border-collapse min-w-[880px] sm:min-w-[980px]">
+                <thead>
+                  <tr class="bg-[#F8FAFC] border-b border-slate-200">
+                    <th class="sticky left-0 z-20 bg-[#F8FAFC] sticky-col-shadow text-left px-2.5 sm:px-3.5 py-3 w-[152px] min-w-[152px] sm:w-[215px] sm:min-w-[215px] lg:w-[240px] lg:min-w-[240px] border-r border-slate-200">
+                      <div class="flex items-center justify-between gap-1.5">
+                        <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#001928] truncate">Team & Hours</span>
+                        ${editable ? `
+                          <button type="button" data-action="open-roster"
+                            class="no-print shrink-0 text-[10px] font-bold text-[#0079C1] hover:underline cursor-pointer">
+                            + Roster
+                          </button>
+                        ` : ''}
                       </div>
-                      <div class="text-[10px] font-medium text-slate-500 mt-0.5 tabular-nums">${day.hours}</div>
+                      <div class="text-[10px] font-medium text-slate-500 mt-0.5">
+                        ${activeCount} Active${leaveCount > 0 ? ` • ${leaveCount} Leave` : ''}
+                      </div>
                     </th>
-                  `).join('')}
-                </tr>
-              </thead>
-              <tbody>
-                ${filteredRows.length === 0 ? `
-                  <tr>
-                    <td colspan="7" class="px-6 py-10 text-center text-xs text-slate-500">
-                      No team members match the selected position filter.
-                      <button type="button" data-action="clear-pos-filter" class="ml-1.5 font-bold text-[#0079C1] hover:underline cursor-pointer">Show All Positions</button>
-                    </td>
-                  </tr>
-                ` : ''}
-                ${sections.map((sec) => `
-                  ${sec.roleMeta ? `
-                    <tr class="bg-slate-100/85 border-y border-slate-200">
-                      <td colspan="7" class="px-3.5 py-1.5 text-[11px] font-bold text-[#001928]">
-                        <div class="flex items-center gap-2">
-                          <span class="inline-block w-2 h-2 rounded-full" style="background:${sec.roleMeta.accent}"></span>
-                          <span class="uppercase tracking-wider">${esc(sec.roleMeta.label)}</span>
-                          <span class="text-[10px] font-semibold text-slate-500">
-                            (${sec.members.filter((m) => m.EmploymentStatus !== 'On Leave').length} active${sec.members.some((m) => m.EmploymentStatus === 'On Leave') ? `, ${sec.members.filter((m) => m.EmploymentStatus === 'On Leave').length} on leave` : ''})
-                          </span>
+                    ${daysMeta.map((day) => `
+                      <th class="text-left px-2.5 py-2.5 border-r last:border-r-0 border-slate-200 align-top ${
+                        day.isToday ? 'bg-[#EBF5FB]/70' : day.isSaturday ? 'bg-[#EBF5FB]/35' : day.isFriday ? 'bg-sky-50/25' : ''
+                      }">
+                        <div class="flex items-center justify-between gap-1">
+                          <div>
+                            <span class="text-xs font-bold text-[#001928]">${day.short}</span>
+                            <span class="ml-1 text-xs font-semibold text-slate-500 tabular-nums">${day.monthDay}</span>
+                          </div>
+                          ${day.isToday ? `<span class="no-print px-1.5 py-0.2 rounded-full text-[9px] font-extrabold uppercase bg-[#0079C1] text-white">Today</span>` : ''}
                         </div>
+                        <div class="text-[10px] font-medium text-slate-500 mt-0.5 tabular-nums">${day.hours}</div>
+                      </th>
+                    `).join('')}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${filteredRows.length === 0 ? `
+                    <tr>
+                      <td colspan="7" class="px-6 py-10 text-center text-xs text-slate-500">
+                        No team members match the current filter.
+                        <button type="button" data-action="clear-all-filters" class="ml-1.5 font-bold text-[#0079C1] hover:underline cursor-pointer">Reset Filters</button>
                       </td>
                     </tr>
                   ` : ''}
-                  ${sec.members.map((row) => {
-                    const rInfo = ROLE_MAP[row.RoleCategory] || ROLES[1];
-                    const onLeave = row.EmploymentStatus === 'On Leave';
-                    const stats = rowWeeklyStats(row);
-
-                    if (onLeave) {
-                      return `
-                        <tr class="border-b border-slate-200/90 bg-slate-100/75 text-slate-500">
-                          <td class="sticky left-0 z-10 px-3.5 py-2.5 border-r border-slate-200 align-top bg-slate-100 print-compact">
-                            <div class="flex items-center justify-between gap-1.5">
-                              <span class="font-bold text-xs text-slate-500 line-through decoration-slate-400 truncate">${esc(row.EmployeeName)}</span>
-                              <span class="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300">ON LEAVE</span>
-                            </div>
-                            <div class="flex items-center gap-1.5 mt-1 flex-wrap opacity-75">
-                              <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold border ${rInfo.badge}">${esc(rInfo.label)}</span>
-                              <span class="text-[10px] text-slate-400 font-mono">${esc(row.EmployeeID)}</span>
-                            </div>
-                            ${editable ? `
-                              <button type="button" data-action="quick-toggle-leave" data-emp-id="${esc(row.EmployeeID)}"
-                                class="no-print mt-2 text-[10px] font-bold text-[#0079C1] hover:underline cursor-pointer">
-                                ↺ Return to Active Duty
-                              </button>
-                            ` : `<div class="mt-1.5 text-[10px] text-slate-400">Excluded from active headcount</div>`}
-                          </td>
-                          ${daysMeta.map(() => `
-                            <td class="p-1.5 border-r last:border-r-0 border-slate-200/90 align-middle min-w-[148px] bg-slate-100/60 cursor-not-allowed select-none print-compact"
-                              title="${esc(row.EmployeeName)} is marked On Leave — shift scheduling disabled">
-                              <div class="min-h-[52px] rounded-lg border border-dashed border-slate-300 bg-slate-50/90 px-2 py-2 flex items-center justify-center">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-slate-200 text-slate-600">ON LEAVE</span>
-                              </div>
-                            </td>
-                          `).join('')}
-                        </tr>
-                      `;
-                    }
-
-                    return `
-                      <tr class="border-b border-slate-200/90 hover:bg-slate-50/60">
-                        <td class="sticky left-0 z-10 px-3.5 py-2.5 border-r border-slate-200 align-top bg-white print-compact">
-                          <div class="font-bold text-xs text-[#001928] truncate">${esc(row.EmployeeName)}</div>
-                          <div class="flex items-center gap-1.5 mt-1 flex-wrap">
-                            <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold border ${rInfo.badge}">${esc(rInfo.label)}</span>
-                            <span class="text-[10px] text-slate-400 font-mono">${esc(row.EmployeeID)}</span>
-                          </div>
-                          <div class="mt-2 flex items-center justify-between text-[11px] tabular-nums">
-                            <span class="font-semibold text-slate-700">${stats.hours}h <span class="text-[10px] font-normal text-slate-400">(${stats.shifts}d)</span></span>
-                            ${editable ? `
-                              <button type="button" data-action="quick-toggle-leave" data-emp-id="${esc(row.EmployeeID)}"
-                                class="no-print text-[10px] font-semibold text-amber-700 hover:underline cursor-pointer">
-                                Set Leave
-                              </button>
-                            ` : ''}
+                  ${sections.map((sec) => `
+                    ${sec.roleMeta ? `
+                      <tr class="bg-slate-100/85 border-y border-slate-200">
+                        <td colspan="7" class="px-3.5 py-1.5 text-[11px] font-bold text-[#001928]">
+                          <div class="flex items-center gap-2">
+                            <span class="inline-block w-2 h-2 rounded-full" style="background:${sec.roleMeta.accent}"></span>
+                            <span class="uppercase tracking-wider">${esc(sec.roleMeta.label)}</span>
+                            <span class="text-[10px] font-semibold text-slate-500">
+                              (${sec.members.filter((m) => m.EmploymentStatus !== 'On Leave').length} active${sec.members.some((m) => m.EmploymentStatus === 'On Leave') ? `, ${sec.members.filter((m) => m.EmploymentStatus === 'On Leave').length} on leave` : ''})
+                            </span>
                           </div>
                         </td>
-                        ${daysMeta.map((day) => {
-                          const parsed = parseCellValue(row[day.key], row.EmploymentStatus);
-                          const cellAttrs = editable
-                            ? `data-drop-cell="1" data-emp-id="${esc(row.EmployeeID)}" data-day-key="${day.key}"`
-                            : '';
+                      </tr>
+                    ` : ''}
+                    ${sec.members.map((row) => {
+                      const rInfo = ROLE_MAP[row.RoleCategory] || ROLES[1];
+                      const onLeave = row.EmploymentStatus === 'On Leave';
+                      const stats = rowWeeklyStats(row);
 
-                          if (parsed.kind === 'PTO') {
-                            return `
-                              <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-top min-w-[148px] print-compact" ${cellAttrs}>
-                                <div ${editable ? `data-action="open-shift-modal" data-emp-id="${esc(row.EmployeeID)}" data-day-key="${day.key}"` : ''}
-                                  class="min-h-[52px] rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] border-l-4 border-l-[#00875A] p-2 flex flex-col justify-center ${editable ? 'cursor-pointer hover:shadow-xs' : ''}">
-                                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#00875A]">Approved PTO</div>
-                                  <div class="text-[11px] font-semibold text-emerald-950 mt-0.5">Time Off (PTO)</div>
+                      if (onLeave) {
+                        return `
+                          <tr class="border-b border-slate-200/90 bg-slate-100/75 text-slate-500">
+                            <td class="sticky left-0 z-10 sticky-col-shadow px-2.5 sm:px-3.5 py-2.5 border-r border-slate-200 align-top bg-slate-100 print-compact">
+                              <div class="flex items-center justify-between gap-1">
+                                <span class="font-bold text-xs text-slate-500 line-through decoration-slate-400 truncate">${esc(row.EmployeeName)}</span>
+                                <span class="shrink-0 px-1 py-0.5 rounded text-[8px] sm:text-[9px] font-extrabold uppercase bg-amber-100 text-amber-900 border border-amber-300">LEAVE</span>
+                              </div>
+                              <div class="flex items-center gap-1.5 mt-1 flex-wrap opacity-75">
+                                <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold border ${rInfo.badge} truncate max-w-full">${esc(rInfo.label)}</span>
+                                <span class="hidden sm:inline text-[10px] text-slate-400 font-mono">${esc(row.EmployeeID)}</span>
+                              </div>
+                              ${editable ? `
+                                <button type="button" data-action="quick-toggle-leave" data-emp-id="${esc(row.EmployeeID)}"
+                                  class="no-print mt-2 text-[10px] font-bold text-[#0079C1] hover:underline cursor-pointer">
+                                  ↺ Return Active
+                                </button>
+                              ` : `<div class="hidden sm:block mt-1.5 text-[10px] text-slate-400">Excluded from headcount</div>`}
+                            </td>
+                            ${daysMeta.map(() => `
+                              <td class="p-1.5 border-r last:border-r-0 border-slate-200/90 align-middle min-w-[136px] sm:min-w-[148px] bg-slate-100/60 cursor-not-allowed select-none print-compact"
+                                title="${esc(row.EmployeeName)} is marked On Leave — shift scheduling disabled">
+                                <div class="min-h-[52px] rounded-lg border border-dashed border-slate-300 bg-slate-50/90 px-2 py-2 flex items-center justify-center">
+                                  <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-slate-200 text-slate-600">ON LEAVE</span>
                                 </div>
                               </td>
-                            `;
-                          }
+                            `).join('')}
+                          </tr>
+                        `;
+                      }
 
-                          if (parsed.kind === 'SHIFT') {
+                      return `
+                        <tr class="border-b border-slate-200/90 hover:bg-slate-50/60">
+                          <td class="sticky left-0 z-10 sticky-col-shadow px-2.5 sm:px-3.5 py-2.5 border-r border-slate-200 align-top bg-white print-compact">
+                            <div class="font-bold text-xs text-[#001928] truncate">${esc(row.EmployeeName)}</div>
+                            <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                              <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold border ${rInfo.badge} truncate max-w-full">${esc(rInfo.label)}</span>
+                              <span class="hidden sm:inline text-[10px] text-slate-400 font-mono">${esc(row.EmployeeID)}</span>
+                            </div>
+                            <div class="mt-2 flex items-center justify-between text-[11px] tabular-nums">
+                              <span class="font-semibold text-slate-700">${stats.hours}h <span class="text-[10px] font-normal text-slate-400">(${stats.shifts}d)</span></span>
+                              ${editable ? `
+                                <button type="button" data-action="quick-toggle-leave" data-emp-id="${esc(row.EmployeeID)}"
+                                  class="no-print text-[10px] font-semibold text-amber-700 hover:underline cursor-pointer">
+                                  Leave
+                                </button>
+                              ` : ''}
+                            </div>
+                          </td>
+                          ${daysMeta.map((day) => {
+                            const parsed = parseCellValue(row[day.key], row.EmploymentStatus);
+                            const cellAttrs = editable
+                              ? `data-drop-cell="1" data-emp-id="${esc(row.EmployeeID)}" data-day-key="${day.key}"`
+                              : '';
+
+                            if (parsed.kind === 'PTO') {
+                              return `
+                                <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-top min-w-[136px] sm:min-w-[148px] print-compact" ${cellAttrs}>
+                                  <div ${editable ? `data-action="open-shift-modal" data-emp-id="${esc(row.EmployeeID)}" data-day-key="${day.key}"` : ''}
+                                    class="min-h-[52px] rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] border-l-4 border-l-[#00875A] p-2 flex flex-col justify-center ${editable ? 'cursor-pointer hover:shadow-xs' : ''}">
+                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#00875A]">Approved PTO</div>
+                                    <div class="text-[11px] font-semibold text-emerald-950 mt-0.5">Time Off (PTO)</div>
+                                  </div>
+                                </td>
+                              `;
+                            }
+
+                            if (parsed.kind === 'SHIFT') {
+                              return `
+                                <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-top min-w-[136px] sm:min-w-[148px] print-compact ${day.isToday ? 'bg-sky-50/40' : day.isSaturday ? 'bg-[#F8FAFC]/80' : ''}" ${cellAttrs}>
+                                  <div ${editable ? `draggable="true" data-drag-emp="${esc(row.EmployeeID)}" data-drag-day="${day.key}" data-action="open-shift-modal" data-emp-id="${esc(row.EmployeeID)}" data-day-key="${day.key}"` : ''}
+                                    class="min-h-[52px] rounded-lg bg-white border p-2 shadow-2xs transition-all ${editable ? 'cursor-pointer hover:shadow-sm hover:border-[#0079C1]' : ''} ${
+                                      isPublishedClean ? 'border-slate-200 border-l-4 border-l-[#00875A]' : 'border-slate-200 border-l-4 border-l-[#0079C1]'
+                                    }">
+                                    <div class="text-[11px] font-bold text-[#001928] tabular-nums tracking-tight">${esc(parsed.timeLabel)}</div>
+                                    ${parsed.station ? `
+                                      <div class="mt-1">
+                                        <span class="inline-block px-1.5 py-0.5 rounded bg-[#F4F6F9] text-[#1E293B] text-[10px] font-medium truncate max-w-full border border-slate-200">${esc(parsed.station)}</span>
+                                      </div>
+                                    ` : ''}
+                                  </div>
+                                </td>
+                              `;
+                            }
+
+                            // OFF cell — entire cell is tappable on touchscreens & desktop in Manager Mode
                             return `
-                              <td class="p-1.5 border-r last:border-r-0 border-slate-200 align-top min-w-[148px] print-compact ${day.isSaturday ? 'bg-[#F8FAFC]/80' : ''}" ${cellAttrs}>
-                                <div ${editable ? `draggable="true" data-drag-emp="${esc(row.EmployeeID)}" data-drag-day="${day.key}" data-action="open-shift-modal" data-emp-id="${esc(row.EmployeeID)}" data-day-key="${day.key}"` : ''}
-                                  class="min-h-[52px] rounded-lg bg-white border p-2 shadow-2xs transition-all ${editable ? 'cursor-pointer hover:shadow-sm hover:border-[#0079C1]' : ''} ${
-                                    isPublishedClean ? 'border-slate-200 border-l-4 border-l-[#00875A]' : 'border-slate-200 border-l-4 border-l-[#0079C1]'
-                                  }">
-                                  <div class="text-[11px] font-bold text-[#001928] tabular-nums tracking-tight">${esc(parsed.timeLabel)}</div>
-                                  ${parsed.station ? `
-                                    <div class="mt-1">
-                                      <span class="inline-block px-1.5 py-0.5 rounded bg-[#F4F6F9] text-[#1E293B] text-[10px] font-medium truncate max-w-full border border-slate-200">${esc(parsed.station)}</span>
-                                    </div>
+                              <td class="group p-1.5 border-r last:border-r-0 border-slate-200 align-top min-w-[136px] sm:min-w-[148px] print-compact ${day.isToday ? 'bg-sky-50/40' : day.isSaturday ? 'bg-[#F8FAFC]/80' : ''}" ${cellAttrs}>
+                                <div ${editable ? `data-action="open-shift-modal" data-emp-id="${esc(row.EmployeeID)}" data-day-key="${day.key}"` : ''}
+                                  class="min-h-[52px] flex flex-col justify-between p-1.5 rounded-lg ${editable ? 'cursor-pointer hover:bg-[#EBF5FB]/45 active:bg-[#EBF5FB]' : ''}">
+                                  <span class="text-[10px] font-semibold text-slate-300">OFF</span>
+                                  ${editable ? `
+                                    <span class="no-print touch-assign-btn mt-1 opacity-0 group-hover:opacity-100 w-full py-1 px-1.5 rounded border border-dashed border-slate-300 group-hover:border-[#0079C1] bg-white/80 text-center text-[10px] font-semibold text-slate-500 group-hover:text-[#0079C1] transition-all">
+                                      + Assign
+                                    </span>
                                   ` : ''}
                                 </div>
                               </td>
                             `;
-                          }
-
-                          // OFF cell
-                          return `
-                            <td class="group p-1.5 border-r last:border-r-0 border-slate-200 align-top min-w-[148px] print-compact ${day.isSaturday ? 'bg-[#F8FAFC]/80' : ''}" ${cellAttrs}>
-                              <div class="min-h-[52px] flex flex-col justify-between p-1">
-                                <span class="text-[10px] font-semibold text-slate-300">OFF</span>
-                                ${editable ? `
-                                  <button type="button" data-action="open-shift-modal" data-emp-id="${esc(row.EmployeeID)}" data-day-key="${day.key}"
-                                    class="no-print mt-1 opacity-0 group-hover:opacity-100 focus:opacity-100 w-full py-1 px-1.5 rounded border border-dashed border-slate-300 hover:border-[#0079C1] hover:bg-[#EBF5FB]/60 text-[10px] font-semibold text-slate-500 hover:text-[#0079C1] transition-all cursor-pointer">
-                                    + Assign
-                                  </button>
-                                ` : ''}
-                              </div>
-                            </td>
-                          `;
-                        }).join('')}
-                      </tr>
-                    `;
-                  }).join('')}
-                `).join('')}
-              </tbody>
-              <tfoot>
-                <tr class="bg-[#001928] text-white border-t-2 border-[#0079C1]">
-                  <td class="sticky left-0 z-10 bg-[#001928] px-3.5 py-2.5 border-r border-slate-700 align-top">
-                    <div class="text-xs font-bold uppercase tracking-wider">Daily Position Coverage</div>
-                    <div class="text-[10px] text-sky-200/80 mt-0.5">Active Scheduled Headcount (Excludes On Leave)</div>
-                  </td>
-                  ${daysMeta.map((day) => {
-                    const c = dailyCounts[day.key];
-                    return `
-                      <td class="px-2.5 py-2.5 border-r last:border-r-0 border-slate-700/80 align-top tabular-nums">
-                        <div class="space-y-1 text-[11px]">
-                          <div class="flex items-center justify-between gap-2">
-                            <span class="text-slate-300">Branch Management</span>
-                            <span class="font-bold text-white">${c['Branch Management']}</span>
+                          }).join('')}
+                        </tr>
+                      `;
+                    }).join('')}
+                  `).join('')}
+                </tbody>
+                <tfoot>
+                  <tr class="bg-[#001928] text-white border-t-2 border-[#0079C1]">
+                    <td class="sticky left-0 z-10 sticky-col-shadow bg-[#001928] px-2.5 sm:px-3.5 py-2.5 border-r border-slate-700 align-top">
+                      <div class="text-[11px] sm:text-xs font-bold uppercase tracking-wider">Daily Coverage</div>
+                      <div class="hidden sm:block text-[10px] text-sky-200/80 mt-0.5">Active Scheduled Headcount</div>
+                    </td>
+                    ${daysMeta.map((day) => {
+                      const c = dailyCounts[day.key];
+                      return `
+                        <td class="px-2.5 py-2.5 border-r last:border-r-0 border-slate-700/80 align-top tabular-nums">
+                          <div class="space-y-1 text-[11px]">
+                            <div class="flex items-center justify-between gap-2">
+                              <span class="text-slate-300 truncate">Branch Mgmt</span>
+                              <span class="font-bold text-white">${c['Branch Management']}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                              <span class="text-sky-200 truncate">Service Line</span>
+                              <span class="font-bold text-white">${c['Service Line']}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                              <span class="text-teal-200 truncate">Banker</span>
+                              <span class="font-bold text-white">${c.Banker}</span>
+                            </div>
                           </div>
-                          <div class="flex items-center justify-between gap-2">
-                            <span class="text-sky-200">Service Line</span>
-                            <span class="font-bold text-white">${c['Service Line']}</span>
-                          </div>
-                          <div class="flex items-center justify-between gap-2">
-                            <span class="text-teal-200">Banker</span>
-                            <span class="font-bold text-white">${c.Banker}</span>
-                          </div>
-                        </div>
-                      </td>
-                    `;
-                  }).join('')}
-                </tr>
-              </tfoot>
-            </table>
+                        </td>
+                      `;
+                    }).join('')}
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
           </div>
         </div>
       `;
@@ -1621,9 +1984,11 @@
     function renderMainWorkspace() {
       const rowsToRender = state.isManager ? state.workingRows : state.publishedRows;
       const isPubClean = state.activeSourceStatus === 'Published' && !state.hasUnsavedEdits && rowsToRender.length > 0;
+      const isCurrentWeek = state.weekStart === getMonday(new Date());
+      const staffFilterOptions = [...rowsToRender].sort((a, b) => a.EmployeeName.localeCompare(b.EmployeeName));
 
       return `
-        <div class="space-y-4">
+        <div class="space-y-3.5 sm:space-y-4">
           <!-- Printable Landscape PDF Header -->
           <div class="hidden print-flex items-center justify-between bg-white border border-slate-300 rounded-md px-4 py-2.5">
             <div class="flex items-center gap-3">
@@ -1642,15 +2007,15 @@
           </div>
 
           <!-- Title & Publish Timestamp Banner -->
-          <div class="no-print flex flex-wrap items-end justify-between gap-3">
+          <div class="no-print flex flex-wrap items-start sm:items-end justify-between gap-2.5 sm:gap-3">
             <div>
               <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#0079C1]">
                 Weekly Staff Schedule
               </div>
-              <h1 class="text-lg sm:text-xl font-extrabold text-[#001928]">
+              <h1 class="text-base sm:text-xl font-extrabold text-[#001928]">
                 ${state.isManager ? 'Slap Stick Scheduler — Schedule Builder' : 'Slap Stick Scheduler — Published Schedule'}
               </h1>
-              <p class="text-xs text-slate-500">
+              <p class="text-xs text-slate-500 hidden sm:block">
                 ${state.isManager
                   ? 'Manager Mode Unlocked • Manage roster members, assign shifts, review PTO Inbox, and save Draft or Publish to Google Sheets.'
                   : `${esc(BRANCH_INFO.hoursLabel)} • Showing official Published shifts only.`
@@ -1660,12 +2025,12 @@
 
             <div class="flex flex-wrap items-center gap-2 text-xs">
               ${state.lastPublishedAt ? `
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 font-semibold shadow-2xs">
+                <span class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 text-[11px] sm:text-xs font-semibold shadow-2xs">
                   <span class="w-2 h-2 rounded-full bg-[#00875A]"></span>
-                  Last Published: <strong class="text-[#001928] tabular-nums">${esc(formatTimestamp(state.lastPublishedAt))}</strong>
+                  Published: <strong class="text-[#001928] tabular-nums">${esc(formatTimestamp(state.lastPublishedAt))}</strong>
                 </span>
               ` : `
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-semibold">
+                <span class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px] sm:text-xs font-semibold">
                   Not Yet Published for This Week
                 </span>
               `}
@@ -1673,44 +2038,70 @@
           </div>
 
           <!-- Controls & Action Toolbar -->
-          <div class="no-print bg-white rounded-xl border border-slate-200 p-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div class="no-print bg-white rounded-xl border border-slate-200 p-2.5 sm:p-3 shadow-xs space-y-2.5 lg:space-y-0 lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-3">
             <div class="flex flex-wrap items-center gap-2">
-              <div class="inline-flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden">
-                <button type="button" data-action="nav-week" data-dir="-1" class="px-2.5 py-1.5 hover:bg-slate-100 text-slate-700 border-r border-slate-200 font-bold cursor-pointer">&larr;</button>
-                <button type="button" data-action="jump-current-week" class="px-3 py-1.5 text-xs font-bold text-[#001928] hover:bg-slate-50 tabular-nums cursor-pointer">
+              <!-- Thumb-Friendly Week Switcher -->
+              <div class="flex items-center justify-between w-full sm:w-auto rounded-lg border border-slate-300 bg-white overflow-hidden">
+                <button type="button" data-action="nav-week" data-dir="-1" aria-label="Previous Week"
+                  class="px-3.5 sm:px-2.5 py-2 sm:py-1.5 hover:bg-slate-100 active:bg-slate-200 text-slate-700 border-r border-slate-200 font-bold cursor-pointer">&larr;</button>
+                <button type="button" data-action="jump-current-week" title="Jump to current week"
+                  class="flex-1 sm:flex-initial px-3 py-2 sm:py-1.5 text-xs font-extrabold text-[#001928] hover:bg-slate-50 tabular-nums text-center cursor-pointer">
                   ${formatWeekRange(state.weekStart)}
+                  ${!isCurrentWeek ? `<span class="ml-1 text-[10px] font-bold text-[#0079C1]">(Jump Today)</span>` : ''}
                 </button>
-                <button type="button" data-action="nav-week" data-dir="1" class="px-2.5 py-1.5 hover:bg-slate-100 text-slate-700 border-l border-slate-200 font-bold cursor-pointer">&rarr;</button>
+                <button type="button" data-action="nav-week" data-dir="1" aria-label="Next Week"
+                  class="px-3.5 sm:px-2.5 py-2 sm:py-1.5 hover:bg-slate-100 active:bg-slate-200 text-slate-700 border-l border-slate-200 font-bold cursor-pointer">&rarr;</button>
               </div>
 
-              <button type="button" data-action="refresh-week" title="Reload latest rows from Google Sheets"
-                class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] hover:border-[#0079C1] text-xs font-semibold text-slate-700 cursor-pointer">
-                ↻ Sync
-              </button>
+              <!-- Staff & Position Filters -->
+              <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+                <select id="staff-filter-select" aria-label="Filter by team member"
+                  class="w-full sm:w-auto rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 sm:py-1.5 text-xs font-semibold text-[#001928] cursor-pointer">
+                  <option value="all" ${state.staffFilter === 'all' ? 'selected' : ''}>All Staff (${rowsToRender.length})</option>
+                  ${staffFilterOptions.map((emp) => `
+                    <option value="${esc(emp.EmployeeID)}" ${state.staffFilter === emp.EmployeeID ? 'selected' : ''}>${esc(emp.EmployeeName)}</option>
+                  `).join('')}
+                </select>
 
-              <div class="inline-flex rounded-lg bg-[#F4F6F9] p-0.5 border border-slate-200">
-                <button type="button" data-action="set-group" data-group="role" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${state.groupMode === 'role' ? 'bg-white text-[#0079C1] shadow-2xs' : 'text-slate-600'}">By Position</button>
-                <button type="button" data-action="set-group" data-group="alpha" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${state.groupMode === 'alpha' ? 'bg-white text-[#0079C1] shadow-2xs' : 'text-slate-600'}">A–Z</button>
+                <select id="pos-filter-select" aria-label="Filter by position"
+                  class="w-full sm:w-auto rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 sm:py-1.5 text-xs font-semibold text-[#001928] cursor-pointer">
+                  <option value="all" ${state.positionFilter === 'all' ? 'selected' : ''}>All Positions</option>
+                  ${ROLES.map((r) => `<option value="${esc(r.id)}" ${state.positionFilter === r.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}
+                </select>
               </div>
 
-              <select id="pos-filter-select" class="rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-semibold text-[#001928] cursor-pointer">
-                <option value="all" ${state.positionFilter === 'all' ? 'selected' : ''}>All Positions</option>
-                ${ROLES.map((r) => `<option value="${esc(r.id)}" ${state.positionFilter === r.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}
-              </select>
+              <div class="flex items-center gap-2">
+                <div class="inline-flex rounded-lg bg-[#F4F6F9] p-0.5 border border-slate-200">
+                  <button type="button" data-action="set-group" data-group="role" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${state.groupMode === 'role' ? 'bg-white text-[#0079C1] shadow-2xs' : 'text-slate-600'}">By Position</button>
+                  <button type="button" data-action="set-group" data-group="alpha" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${state.groupMode === 'alpha' ? 'bg-white text-[#0079C1] shadow-2xs' : 'text-slate-600'}">A–Z</button>
+                </div>
+
+                <button type="button" data-action="refresh-week" title="Reload latest rows from Google Sheets"
+                  class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] hover:border-[#0079C1] text-xs font-semibold text-slate-700 cursor-pointer">
+                  ↻ Sync
+                </button>
+
+                ${state.staffFilter !== 'all' || state.positionFilter !== 'all' ? `
+                  <button type="button" data-action="clear-all-filters"
+                    class="px-2.5 py-1.5 rounded-lg bg-[#EBF5FB] text-[#0079C1] text-xs font-bold cursor-pointer">
+                    ✕ Reset
+                  </button>
+                ` : ''}
+              </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 pt-1 lg:pt-0 border-t lg:border-t-0 border-slate-100">
               ${state.isManager ? `
                 ${state.hasUnsavedEdits ? `
-                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">
                     <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Unsaved Edits
                   </span>
                 ` : isPubClean ? `
-                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#00875A] text-xs font-bold">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#00875A] text-xs font-bold">
                     Published
                   </span>
                 ` : rowsToRender.length > 0 ? `
-                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF5FB] border border-[#99CFEF] text-[#0079C1] text-xs font-bold">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#EBF5FB] border border-[#99CFEF] text-[#0079C1] text-xs font-bold">
                     ${state.activeSourceStatus === 'Draft' ? 'Saved Draft' : 'Ready to Schedule'}
                   </span>
                 ` : ''}
@@ -1732,7 +2123,7 @@
               ` : ''}
 
               <button type="button" data-action="print-page"
-                class="px-3 py-2 rounded-lg text-xs font-semibold text-[#001928] bg-white border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] cursor-pointer">
+                class="hidden sm:inline-flex px-3 py-2 rounded-lg text-xs font-semibold text-[#001928] bg-white border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] cursor-pointer">
                 Print / PDF
               </button>
             </div>
@@ -1749,8 +2140,8 @@
     function renderManagerPinModal() {
       if (!state.pinModalOpen) return '';
       return `
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 no-print">
-          <form id="manager-pin-form" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-sm p-6 space-y-4">
+        <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4 no-print">
+          <form id="manager-pin-form" class="bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl w-full sm:max-w-sm p-5 sm:p-6 safe-bottom space-y-4">
             <div class="flex items-center justify-between">
               ${bmoLogoSVG('h-8')}
               <button type="button" data-action="close-pin-modal" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2 cursor-pointer">&times;</button>
@@ -1762,7 +2153,7 @@
                 Verified once against Google Apps Script and stored in <code class="bg-slate-100 px-1 rounded">sessionStorage</code> for this browser session.
               </p>
             </div>
-            <input type="password" name="pin" required autofocus maxlength="16" placeholder="••••"
+            <input type="password" name="pin" inputmode="numeric" required autofocus maxlength="16" placeholder="••••"
               class="w-full text-center text-2xl tracking-[0.4em] font-mono font-bold rounded-xl border-2 border-slate-300 focus:border-[#0079C1] focus:outline-none py-2.5 text-[#001928]" />
             ${state.pinError ? `
               <div class="p-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-bold text-[#ED1C24] text-center">
@@ -1773,8 +2164,8 @@
               <p class="text-[11px] text-center text-slate-400">Demo Mode Manager PIN: <strong class="font-mono text-slate-600">${DEMO_MANAGER_PIN}</strong></p>
             ` : ''}
             <div class="flex justify-end gap-2 pt-1">
-              <button type="button" data-action="close-pin-modal" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
-              <button type="submit" ${state.saving ? 'disabled' : ''} class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] disabled:opacity-50 cursor-pointer">
+              <button type="button" data-action="close-pin-modal" class="px-4 py-2.5 sm:py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+              <button type="submit" ${state.saving ? 'disabled' : ''} class="px-4 py-2.5 sm:py-2 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] disabled:opacity-50 cursor-pointer">
                 ${state.saving ? 'Verifying...' : 'Unlock Manager Mode'}
               </button>
             </div>
@@ -1788,38 +2179,38 @@
       const activeStaff = state.roster.filter((r) => r.EmploymentStatus !== 'On Leave');
 
       return `
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 no-print">
-          <form id="pto-submit-form" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
-            <div class="px-5 py-4 bg-[#001928] text-white flex items-center justify-between">
+        <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4 no-print">
+          <form id="pto-submit-form" class="bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl w-full sm:max-w-md max-h-[92dvh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 bg-[#001928] text-white flex items-center justify-between shrink-0">
               <div>
                 <h2 class="text-base font-bold">Submit Time-Off (PTO) Request</h2>
                 <p class="text-xs text-sky-200 mt-0.5">Sent directly to the Manager PTO Inbox</p>
               </div>
               <button type="button" data-action="close-pto-request" class="text-slate-300 hover:text-white text-lg font-bold px-2 cursor-pointer">&times;</button>
             </div>
-            <div class="p-5 space-y-4">
+            <div class="p-5 safe-bottom space-y-4 overflow-y-auto">
               ${activeStaff.length === 0 ? `
                 <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-                  <strong>No active team members on the roster yet.</strong> A manager can unlock <strong>Manager Mode → Manage Roster</strong> to add staff first.
+                  <strong>No active team members on the roster yet.</strong> A manager can unlock <strong>Manager → Roster</strong> to add staff first.
                 </div>
               ` : ''}
               <div>
                 <label class="block text-xs font-bold text-[#001928] mb-1">Employee Name (Active Roster)</label>
-                <select name="employeeName" required ${activeStaff.length === 0 ? 'disabled' : ''} class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-[#001928] disabled:bg-slate-100 disabled:text-slate-400">
+                <select name="employeeName" required ${activeStaff.length === 0 ? 'disabled' : ''} class="w-full rounded-lg border border-slate-300 px-3 py-2.5 sm:py-2 text-xs font-semibold text-[#001928] disabled:bg-slate-100 disabled:text-slate-400">
                   <option value="">${activeStaff.length === 0 ? 'No active staff available' : 'Select your name...'}</option>
                   ${activeStaff.map((emp) => `
                     <option value="${esc(emp.EmployeeName)}">${esc(emp.EmployeeName)} — ${esc(emp.RoleCategory)}</option>
                   `).join('')}
                 </select>
               </div>
-              <div class="grid grid-cols-2 gap-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-bold text-[#001928] mb-1">Start Date</label>
-                  <input type="date" name="startDate" value="${state.weekStart}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold tabular-nums" />
+                  <input type="date" name="startDate" value="${state.weekStart}" required class="w-full rounded-lg border border-slate-300 px-3 py-2.5 sm:py-2 text-xs font-semibold tabular-nums" />
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-[#001928] mb-1">End Date</label>
-                  <input type="date" name="endDate" value="${state.weekStart}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold tabular-nums" />
+                  <input type="date" name="endDate" value="${state.weekStart}" required class="w-full rounded-lg border border-slate-300 px-3 py-2.5 sm:py-2 text-xs font-semibold tabular-nums" />
                 </div>
               </div>
               <div>
@@ -1827,8 +2218,8 @@
                 <textarea name="notes" rows="2" placeholder="Vacation, appointment, family event..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-[#001928]"></textarea>
               </div>
               <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
-                <button type="button" data-action="close-pto-request" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
-                <button type="submit" ${state.saving || activeStaff.length === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] disabled:opacity-50 cursor-pointer">
+                <button type="button" data-action="close-pto-request" class="px-4 py-2.5 sm:py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+                <button type="submit" ${state.saving || activeStaff.length === 0 ? 'disabled' : ''} class="px-4 py-2.5 sm:py-2 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] disabled:opacity-50 cursor-pointer">
                   ${state.saving ? 'Submitting...' : 'Submit PTO Request'}
                 </button>
               </div>
@@ -1847,14 +2238,14 @@
         : state.ptoRequests;
 
       return `
-        <aside class="no-print fixed top-0 right-0 z-40 h-screen w-full max-w-md bg-white border-l border-slate-200 shadow-2xl flex flex-col drawer-slide-in">
+        <aside class="no-print fixed top-0 right-0 z-40 h-[100dvh] w-full max-w-md bg-white border-l border-slate-200 shadow-2xl flex flex-col drawer-slide-in">
           <div class="px-5 py-4 bg-[#001928] text-white flex items-center justify-between">
             <div>
               <div class="flex items-center gap-2">
                 <h2 class="text-base font-bold">Manager PTO Inbox</h2>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#ED1C24] text-white tabular-nums">${pendingCount} Pending</span>
               </div>
-              <p class="text-[11px] text-sky-200 mt-0.5">Compare against the schedule grid on the left before approving</p>
+              <p class="text-[11px] text-sky-200 mt-0.5">Review and approve or deny time-off requests</p>
             </div>
             <button type="button" data-action="close-pto-inbox" class="text-slate-300 hover:text-white text-lg font-bold px-2 cursor-pointer">&times;</button>
           </div>
@@ -1873,7 +2264,7 @@
             <span class="text-[11px] text-slate-500">Approving auto-sets cells to <strong>PTO</strong></span>
           </div>
 
-          <div class="flex-1 overflow-y-auto p-4 space-y-3">
+          <div class="flex-1 overflow-y-auto p-4 safe-bottom space-y-3">
             ${list.length === 0 ? `
               <div class="text-center py-12 text-xs text-slate-500">No PTO requests in this view.</div>
             ` : list.map((req) => {
@@ -1911,11 +2302,11 @@
                   ${req.Status === 'Pending' ? `
                     <div class="flex gap-2 pt-1">
                       <button type="button" data-action="resolve-pto" data-id="${esc(req.RequestID)}" data-status="Approved" ${state.saving ? 'disabled' : ''}
-                        class="flex-1 py-2 rounded-lg text-xs font-bold text-white bg-[#00875A] hover:bg-emerald-700 disabled:opacity-50 cursor-pointer">
+                        class="flex-1 py-2.5 sm:py-2 rounded-lg text-xs font-bold text-white bg-[#00875A] hover:bg-emerald-700 disabled:opacity-50 cursor-pointer">
                         ✓ Approve & Mark PTO
                       </button>
                       <button type="button" data-action="resolve-pto" data-id="${esc(req.RequestID)}" data-status="Denied" ${state.saving ? 'disabled' : ''}
-                        class="flex-1 py-2 rounded-lg text-xs font-bold text-[#ED1C24] bg-[#FEF2F2] hover:bg-red-100 border border-[#FECACA] disabled:opacity-50 cursor-pointer">
+                        class="flex-1 py-2.5 sm:py-2 rounded-lg text-xs font-bold text-[#ED1C24] bg-[#FEF2F2] hover:bg-red-100 border border-[#FECACA] disabled:opacity-50 cursor-pointer">
                         ✕ Deny
                       </button>
                     </div>
@@ -1932,27 +2323,27 @@
       if (!state.shiftModal) return '';
       const m = state.shiftModal;
       return `
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 no-print">
-          <form id="shift-edit-form" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
-            <div class="px-5 py-4 bg-[#001928] text-white flex items-center justify-between">
+        <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4 no-print">
+          <form id="shift-edit-form" class="bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl w-full sm:max-w-lg max-h-[92dvh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 bg-[#001928] text-white flex items-center justify-between shrink-0">
               <div>
                 <h2 class="text-base font-bold">${esc(m.empName)} — ${esc(m.dayKey)} (${esc(m.dayDate)})</h2>
-                <p class="text-xs text-sky-200 mt-0.5">${esc(m.role)} • Saved as <code class="text-white">"8:30 AM - 5:00 PM | Station"</code>, <code class="text-white">"OFF"</code>, or <code class="text-white">"PTO"</code></p>
+                <p class="text-xs text-sky-200 mt-0.5">${esc(m.role)}</p>
               </div>
               <button type="button" data-action="close-shift-modal" class="text-slate-300 hover:text-white text-lg font-bold px-2 cursor-pointer">&times;</button>
             </div>
 
-            <div class="p-5 space-y-4">
+            <div class="p-5 safe-bottom space-y-4 overflow-y-auto">
               <div>
                 <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Cell Type</label>
                 <div class="grid grid-cols-3 gap-2">
                   ${[
-                    { id: 'SHIFT', label: 'Scheduled Shift' },
-                    { id: 'OFF', label: 'Day Off (OFF)' },
-                    { id: 'PTO', label: 'Approved PTO' },
+                    { id: 'SHIFT', label: 'Shift' },
+                    { id: 'OFF', label: 'Day Off' },
+                    { id: 'PTO', label: 'PTO' },
                   ].map((opt) => `
                     <button type="button" data-action="shift-modal-kind" data-kind="${opt.id}"
-                      class="py-2 px-3 rounded-lg text-xs font-bold border cursor-pointer ${
+                      class="py-2.5 sm:py-2 px-2 sm:px-3 rounded-lg text-xs font-bold border cursor-pointer ${
                         m.kind === opt.id ? 'bg-[#0079C1] text-white border-[#0079C1]' : 'bg-[#F8FAFC] text-slate-700 border-slate-200 hover:border-[#0079C1]'
                       }">${opt.label}</button>
                   `).join('')}
@@ -1976,30 +2367,30 @@
                 <div class="grid grid-cols-2 gap-3">
                   <div>
                     <label class="block text-xs font-bold text-[#001928] mb-1">Start Time</label>
-                    <input type="time" id="shift-start-input" name="start24" value="${m.start24}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold tabular-nums" />
+                    <input type="time" id="shift-start-input" name="start24" value="${m.start24}" required class="w-full rounded-lg border border-slate-300 px-3 py-2.5 sm:py-2 text-xs font-semibold tabular-nums" />
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-[#001928] mb-1">End Time</label>
-                    <input type="time" id="shift-end-input" name="end24" value="${m.end24}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold tabular-nums" />
+                    <input type="time" id="shift-end-input" name="end24" value="${m.end24}" required class="w-full rounded-lg border border-slate-300 px-3 py-2.5 sm:py-2 text-xs font-semibold tabular-nums" />
                   </div>
                 </div>
 
                 <div>
                   <label class="block text-xs font-bold text-[#001928] mb-1">Station / Desk Assignment <span class="font-normal text-slate-400">(Optional)</span></label>
                   <input type="text" id="shift-station-input" name="station" value="${esc(m.station)}" placeholder="e.g., Teller Line 1, Drive-Thru, Banker Desk 1"
-                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-[#001928]" />
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2.5 sm:py-2 text-xs text-[#001928]" />
                   <div class="flex flex-wrap gap-1.5 mt-2">
                     ${STATION_SUGGESTIONS.map((st) => `
                       <button type="button" data-action="shift-station-chip" data-station="${esc(st)}"
-                        class="px-2 py-0.5 rounded text-[11px] font-medium border bg-[#F8FAFC] text-slate-600 border-slate-200 hover:border-[#0079C1] cursor-pointer">${esc(st)}</button>
+                        class="px-2.5 py-1 sm:px-2 sm:py-0.5 rounded text-[11px] font-medium border bg-[#F8FAFC] text-slate-600 border-slate-200 hover:border-[#0079C1] cursor-pointer">${esc(st)}</button>
                     `).join('')}
                   </div>
                 </div>
               ` : ''}
 
               <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
-                <button type="button" data-action="close-shift-modal" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
-                <button type="submit" class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] cursor-pointer">Apply Cell Update</button>
+                <button type="button" data-action="close-shift-modal" class="px-4 py-2.5 sm:py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+                <button type="submit" class="px-4 py-2.5 sm:py-2 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] cursor-pointer">Apply Update</button>
               </div>
             </div>
           </form>
@@ -2013,8 +2404,8 @@
       const leaveCount = state.roster.filter((m) => m.EmploymentStatus === 'On Leave').length;
 
       return `
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 no-print">
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4 no-print">
+          <div class="bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl w-full sm:max-w-2xl max-h-[92dvh] flex flex-col overflow-hidden">
             <div class="px-5 py-4 bg-[#001928] text-white flex items-center justify-between">
               <div>
                 <div class="flex items-center gap-2">
@@ -2111,9 +2502,9 @@
               `}
             </div>
 
-            <div class="px-5 py-3 bg-[#F8FAFC] border-t border-slate-200 flex justify-between items-center gap-3">
+            <div class="px-5 py-3 safe-bottom bg-[#F8FAFC] border-t border-slate-200 flex justify-between items-center gap-3">
               <span class="text-[11px] text-slate-500">Roster updates are saved automatically. Assign shifts on the grid and click <strong>Publish Schedule</strong> when ready.</span>
-              <button type="button" data-action="close-roster" class="shrink-0 px-4 py-1.5 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] cursor-pointer">Done</button>
+              <button type="button" data-action="close-roster" class="shrink-0 px-4 py-2 sm:py-1.5 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] cursor-pointer">Done</button>
             </div>
           </div>
         </div>
@@ -2193,6 +2584,9 @@
       state.roster = state.roster.filter((m) => m.EmployeeID !== emp.EmployeeID);
       state.workingRows = state.workingRows.filter((r) => r.EmployeeID !== emp.EmployeeID);
       state.publishedRows = state.publishedRows.filter((r) => r.EmployeeID !== emp.EmployeeID);
+      if (state.staffFilter === emp.EmployeeID) {
+        state.staffFilter = 'all';
+      }
 
       if (!res.ok) {
         if (/Unsupported action/i.test(res.error || '')) {
@@ -2225,7 +2619,7 @@
         <div class="min-h-screen flex flex-col bg-[#F4F6F9] text-[#1E293B]">
           ${renderTopNav()}
           ${state.toast ? `
-            <div class="no-print fixed bottom-5 left-5 z-50 max-w-md">
+            <div class="no-print fixed bottom-4 left-3 right-3 sm:right-auto sm:bottom-5 sm:left-5 z-50 sm:max-w-md">
               <div class="px-4 py-3 rounded-xl shadow-lg border text-xs font-bold ${
                 state.toast.type === 'error'
                   ? 'bg-[#FEF2F2] border-[#ED1C24] text-[#991B1B]'
@@ -2235,7 +2629,7 @@
               </div>
             </div>
           ` : ''}
-          <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-4 transition-all ${state.isManager && state.ptoInboxOpen ? 'lg:pr-[460px]' : ''}">
+          <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 transition-all ${state.isManager && state.ptoInboxOpen ? 'lg:pr-[460px]' : ''}">
             ${renderMainWorkspace()}
           </main>
           ${renderPtoInboxDrawer()}
@@ -2306,8 +2700,19 @@
       } else if (act === 'set-group') {
         state.groupMode = btn.dataset.group;
         render();
-      } else if (act === 'clear-pos-filter') {
+      } else if (act === 'set-mobile-view') {
+        state.mobileView = btn.dataset.view;
+        render();
+      } else if (act === 'set-mobile-day') {
+        state.mobileDay = btn.dataset.day;
+        render();
+      } else if (act === 'jump-mobile-day') {
+        state.mobileDay = btn.dataset.day;
+        state.mobileView = 'day';
+        render();
+      } else if (act === 'clear-pos-filter' || act === 'clear-all-filters') {
         state.positionFilter = 'all';
+        state.staffFilter = 'all';
         render();
       } else if (act === 'print-page') {
         window.print();
@@ -2574,6 +2979,9 @@
     document.addEventListener('change', async (e) => {
       if (e.target.id === 'pos-filter-select') {
         state.positionFilter = e.target.value;
+        render();
+      } else if (e.target.id === 'staff-filter-select') {
+        state.staffFilter = e.target.value;
         render();
       } else if (e.target.id === 'roster-new-role-select') {
         state.newMemberRole = e.target.value;
