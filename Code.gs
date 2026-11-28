@@ -1,15 +1,25 @@
 /**
- * Slap Stick Scheduler — BMO Bank – 10th Street Branch (Indianapolis, IN)
+ * Slap Stick Scheduler
  * Google Sheets + Google Apps Script Serverless Backend (Code.gs)
  */
 
 const SPREADSHEET_ID = '1xOkMRvQEdSHmps80rlez-OQArb2JacvSR3heqxeVYJA';
+const TAB_ROSTER = 'Roster';
 const TAB_SCHEDULES = 'Schedules';
 const TAB_PTO = 'PTORequests';
+const PROP_ROSTER_INIT = 'ROSTER_INITIALIZED';
 
 function getTargetSpreadsheet_() {
   return SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SPREADSHEET_ID);
 }
+
+const ROSTER_HEADERS = [
+  'EmployeeID',
+  'EmployeeName',
+  'RoleCategory',
+  'EmploymentStatus',
+  'UpdatedAt',
+];
 
 const SCHEDULE_HEADERS = [
   'WeekStart',
@@ -43,14 +53,14 @@ const VALID_ROLES = ['Branch Management', 'Service Line', 'Banker'];
 /**
  * GET Handler
  * - Default Employee View: Returns ONLY rows where PublishStatus === "Published",
- *   the active/branch roster for the PTO dropdown, and the Last Published timestamp.
+ *   the active team roster for the PTO dropdown, and the Last Published timestamp.
  * - Manager Mode (?mode=manager&pin=...): Verifies MANAGER_PIN and returns both
- *   Draft & Published rows plus all PTORequests.
+ *   Draft & Published rows, the full team roster, and all PTORequests.
  */
 function doGet(e) {
   try {
     const ss = getTargetSpreadsheet_();
-    const tz = ss.getSpreadsheetTimeZone() || 'America/Indiana/Indianapolis';
+    const tz = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone() || 'America/New_York';
     const sheets = ensureSheetsInitialized_(ss);
 
     const params = (e && e.parameter) ? e.parameter : {};
@@ -71,9 +81,10 @@ function doGet(e) {
     }
 
     const allSchedules = readSheetObjects_(sheets.schedulesSheet, SCHEDULE_HEADERS, tz, ['WeekStart']);
-    const roster = extractRoster_(allSchedules);
+    const roster = getAuthoritativeRoster_(sheets, allSchedules, tz);
 
     const visibleSchedules = allSchedules.filter(function (row) {
+      if (row.PublishStatus !== 'Published' && row.PublishStatus !== 'Draft') return false;
       if (!isManager && row.PublishStatus !== 'Published') return false;
       if (requestedWeek && row.WeekStart !== requestedWeek) return false;
       return true;
@@ -127,7 +138,7 @@ function doPost(e) {
     const action = String(payload.action || '').trim();
 
     const ss = getTargetSpreadsheet_();
-    const tz = ss.getSpreadsheetTimeZone() || 'America/Indiana/Indianapolis';
+    const tz = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone() || 'America/New_York';
     const sheets = ensureSheetsInitialized_(ss);
 
     // 1. PIN Verification (Session Unlock)
@@ -153,15 +164,23 @@ function doPost(e) {
       });
     }
 
+    if (action === 'upsertRosterMember') {
+      return handleUpsertRosterMember_(sheets, payload, tz);
+    }
+
+    if (action === 'removeRosterMember') {
+      return handleRemoveRosterMember_(sheets, payload, tz);
+    }
+
     if (action === 'saveSchedule' || action === 'publishSchedule') {
       const targetStatus = action === 'publishSchedule'
         ? 'Published'
         : (payload.publishStatus === 'Published' ? 'Published' : 'Draft');
-      return handleSaveSchedule_(sheets.schedulesSheet, payload, targetStatus, tz);
+      return handleSaveSchedule_(sheets, payload, targetStatus, tz);
     }
 
     if (action === 'resolvePTO') {
-      return handleResolvePTO_(sheets.schedulesSheet, sheets.ptoSheet, payload, tz);
+      return handleResolvePTO_(sheets, payload, tz);
     }
 
     return jsonOutput_({ ok: false, error: 'Unsupported action: ' + action });
@@ -178,10 +197,20 @@ function doPost(e) {
 }
 
 /**
- * Automatically creates/initializes exact column headers on Schedules and PTORequests if empty.
- * Seeds the BMO 10th Street Branch roster for the current Monday if Schedules has no data rows yet.
+ * Automatically creates/initializes exact column headers on Roster, Schedules, and PTORequests.
+ * Starts completely clean with no seeded employees or historical rows.
  */
 function ensureSheetsInitialized_(ss) {
+  let rosterSheet = ss.getSheetByName(TAB_ROSTER);
+  if (!rosterSheet) {
+    rosterSheet = ss.insertSheet(TAB_ROSTER);
+  }
+  if (rosterSheet.getLastRow() === 0 || isHeaderEmpty_(rosterSheet, ROSTER_HEADERS.length)) {
+    rosterSheet.getRange(1, 1, 1, ROSTER_HEADERS.length).setValues([ROSTER_HEADERS]);
+    rosterSheet.getRange(1, 1, 1, ROSTER_HEADERS.length).setFontWeight('bold');
+    rosterSheet.setFrozenRows(1);
+  }
+
   let schedulesSheet = ss.getSheetByName(TAB_SCHEDULES);
   if (!schedulesSheet) {
     schedulesSheet = ss.insertSheet(TAB_SCHEDULES);
@@ -202,12 +231,8 @@ function ensureSheetsInitialized_(ss) {
     ptoSheet.setFrozenRows(1);
   }
 
-  // Seed initial 10th Street Branch roster on first run so the app has active staff immediately
-  if (schedulesSheet.getLastRow() === 1) {
-    seedDefault10thStreetWeek_(schedulesSheet);
-  }
-
   return {
+    rosterSheet: rosterSheet,
     schedulesSheet: schedulesSheet,
     ptoSheet: ptoSheet,
   };
@@ -227,6 +252,204 @@ function verifyManagerPin_(suppliedPin) {
     throw new Error('Script Property MANAGER_PIN is not set. Add MANAGER_PIN under Project Settings > Script Properties.');
   }
   return String(suppliedPin || '').trim() === String(expectedPin).trim();
+}
+
+/**
+ * Returns the authoritative team roster from the Roster sheet.
+ * If Roster has never been initialized yet and Schedules already contains active rows,
+ * migrates those unique members into Roster once.
+ */
+function getAuthoritativeRoster_(sheets, allSchedules, tz) {
+  const props = PropertiesService.getScriptProperties();
+  const rosterRows = readSheetObjects_(sheets.rosterSheet, ROSTER_HEADERS, tz, []);
+  if (rosterRows.length > 0) {
+    if (props.getProperty(PROP_ROSTER_INIT) !== 'true') {
+      props.setProperty(PROP_ROSTER_INIT, 'true');
+    }
+    return rosterRows;
+  }
+
+  if (props.getProperty(PROP_ROSTER_INIT) !== 'true' && allSchedules && allSchedules.length > 0) {
+    const migrated = extractRoster_(allSchedules);
+    if (migrated.length > 0) {
+      writeSheetObjects_(sheets.rosterSheet, ROSTER_HEADERS, migrated);
+      props.setProperty(PROP_ROSTER_INIT, 'true');
+      return migrated;
+    }
+  }
+
+  return [];
+}
+
+function generateEmployeeId_(existingRoster) {
+  let maxNum = 1000;
+  (existingRoster || []).forEach(function (emp) {
+    const m = String(emp.EmployeeID || '').match(/(\d+)$/);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (!isNaN(n) && n > maxNum) maxNum = n;
+    }
+  });
+  return 'EMP-' + (maxNum + 1);
+}
+
+/**
+ * Adds or updates a member in Roster and syncs active/draft Schedule rows.
+ */
+function handleUpsertRosterMember_(sheets, payload, tz) {
+  const raw = payload.member || payload || {};
+  const employeeName = String(raw.EmployeeName || raw.employeeName || '').trim();
+  if (!employeeName) {
+    return jsonOutput_({ ok: false, error: 'Employee name is required.' });
+  }
+
+  const role = VALID_ROLES.indexOf(raw.RoleCategory || raw.roleCategory) !== -1
+    ? (raw.RoleCategory || raw.roleCategory)
+    : 'Service Line';
+  const empStatus = String(raw.EmploymentStatus || raw.employmentStatus || 'Active').trim() === 'On Leave'
+    ? 'On Leave'
+    : 'Active';
+  const nowISO = new Date().toISOString();
+
+  const allSchedules = readSheetObjects_(sheets.schedulesSheet, SCHEDULE_HEADERS, tz, ['WeekStart']);
+  const roster = getAuthoritativeRoster_(sheets, allSchedules, tz);
+
+  let employeeId = String(raw.EmployeeID || raw.employeeId || '').trim();
+  if (!employeeId) {
+    employeeId = generateEmployeeId_(roster);
+  }
+
+  const memberObj = {
+    EmployeeID: employeeId,
+    EmployeeName: employeeName,
+    RoleCategory: role,
+    EmploymentStatus: empStatus,
+    UpdatedAt: nowISO,
+  };
+
+  let found = false;
+  const nextRoster = roster.map(function (r) {
+    if (String(r.EmployeeID) === employeeId) {
+      found = true;
+      return memberObj;
+    }
+    return r;
+  });
+  if (!found) {
+    nextRoster.push(memberObj);
+  }
+
+  writeSheetObjects_(sheets.rosterSheet, ROSTER_HEADERS, nextRoster);
+  PropertiesService.getScriptProperties().setProperty(PROP_ROSTER_INIT, 'true');
+
+  // Sync existing Draft rows (and current/future rows' metadata) in Schedules
+  const currentMonday = getCurrentMondayISO_();
+  const targetWeek = payload.weekStart ? normalizeDateISO_(payload.weekStart, tz) : '';
+  let schedulesChanged = false;
+
+  allSchedules.forEach(function (row) {
+    if (String(row.EmployeeID) === employeeId) {
+      if (row.PublishStatus === 'Draft' || row.WeekStart >= currentMonday) {
+        row.EmployeeName = employeeName;
+        row.RoleCategory = role;
+        const wasOnLeave = row.EmploymentStatus === 'On Leave';
+        row.EmploymentStatus = empStatus;
+        if (empStatus === 'On Leave') {
+          DAY_COLS.forEach(function (c) { row[c] = 'ON LEAVE'; });
+        } else if (wasOnLeave) {
+          DAY_COLS.forEach(function (c) {
+            if (row[c] === 'ON LEAVE') row[c] = 'OFF';
+          });
+        }
+        row.UpdatedAt = nowISO;
+        schedulesChanged = true;
+      }
+    }
+  });
+
+  if (targetWeek) {
+    const weekHasDrafts = allSchedules.some(function (r) {
+      return r.WeekStart === targetWeek && r.PublishStatus === 'Draft';
+    });
+    const memberInTargetDraft = allSchedules.some(function (r) {
+      return r.WeekStart === targetWeek && r.PublishStatus === 'Draft' && String(r.EmployeeID) === employeeId;
+    });
+    if (weekHasDrafts && !memberInTargetDraft) {
+      const onLeave = empStatus === 'On Leave';
+      allSchedules.push({
+        WeekStart: targetWeek,
+        EmployeeID: employeeId,
+        EmployeeName: employeeName,
+        RoleCategory: role,
+        EmploymentStatus: empStatus,
+        PublishStatus: 'Draft',
+        Mon: onLeave ? 'ON LEAVE' : 'OFF',
+        Tue: onLeave ? 'ON LEAVE' : 'OFF',
+        Wed: onLeave ? 'ON LEAVE' : 'OFF',
+        Thu: onLeave ? 'ON LEAVE' : 'OFF',
+        Fri: onLeave ? 'ON LEAVE' : 'OFF',
+        Sat: onLeave ? 'ON LEAVE' : 'OFF',
+        UpdatedAt: nowISO,
+      });
+      schedulesChanged = true;
+    }
+  }
+
+  if (schedulesChanged) {
+    writeSheetObjects_(sheets.schedulesSheet, SCHEDULE_HEADERS, allSchedules);
+  }
+
+  return jsonOutput_({
+    ok: true,
+    member: memberObj,
+    roster: nextRoster,
+  });
+}
+
+/**
+ * Removes a member from Roster and removes them from Draft and current/future Schedule rows.
+ */
+function handleRemoveRosterMember_(sheets, payload, tz) {
+  const employeeId = String(payload.employeeId || payload.EmployeeID || '').trim();
+  const employeeName = String(payload.employeeName || payload.EmployeeName || '').trim();
+  if (!employeeId && !employeeName) {
+    return jsonOutput_({ ok: false, error: 'employeeId or employeeName is required.' });
+  }
+
+  const targetNameLower = employeeName.toLowerCase();
+  const matchesTarget = function (r) {
+    if (employeeId && String(r.EmployeeID || '').trim() === employeeId) return true;
+    if (!employeeId && targetNameLower && String(r.EmployeeName || '').trim().toLowerCase() === targetNameLower) return true;
+    return false;
+  };
+
+  const allSchedules = readSheetObjects_(sheets.schedulesSheet, SCHEDULE_HEADERS, tz, ['WeekStart']);
+  const roster = getAuthoritativeRoster_(sheets, allSchedules, tz);
+  const nextRoster = roster.filter(function (r) { return !matchesTarget(r); });
+
+  writeSheetObjects_(sheets.rosterSheet, ROSTER_HEADERS, nextRoster);
+  PropertiesService.getScriptProperties().setProperty(PROP_ROSTER_INIT, 'true');
+
+  const currentMonday = getCurrentMondayISO_();
+  const requestedWeek = payload.weekStart ? normalizeDateISO_(payload.weekStart, tz) : currentMonday;
+  const cutoffWeek = requestedWeek && requestedWeek < currentMonday ? requestedWeek : currentMonday;
+
+  const remainingSchedules = allSchedules.filter(function (row) {
+    if (!matchesTarget(row)) return true;
+    if (row.PublishStatus === 'Draft') return false;
+    if (!row.WeekStart || row.WeekStart >= cutoffWeek) return false;
+    return true;
+  });
+
+  if (remainingSchedules.length !== allSchedules.length) {
+    writeSheetObjects_(sheets.schedulesSheet, SCHEDULE_HEADERS, remainingSchedules);
+  }
+
+  return jsonOutput_({
+    ok: true,
+    removedEmployeeId: employeeId,
+    roster: nextRoster,
+  });
 }
 
 /**
@@ -262,7 +485,7 @@ function handleSubmitPTO_(ptoSheet, payload, tz) {
         to: String(managerEmail).trim(),
         subject: '[Slap Stick Scheduler] New PTO Request: ' + employeeName + ' (' + startDate + ' to ' + endDate + ')',
         body: [
-          'BMO Bank – 10th Street Branch (Indianapolis, IN)',
+          'Slap Stick Scheduler',
           'New Time-Off (PTO) Request Submitted',
           '================================================',
           'Request ID:   ' + requestId,
@@ -298,53 +521,79 @@ function handleSubmitPTO_(ptoSheet, payload, tz) {
 }
 
 /**
- * Writes Draft or Published rows for a given WeekStart.
+ * Writes Draft or Published rows for a given WeekStart (including empty weeks when roster is empty).
  * - Draft save: replaces Draft rows for WeekStart while preserving any live Published rows for Employee View.
  * - Publish save: overwrites all rows for WeekStart and flips PublishStatus to "Published".
  */
-function handleSaveSchedule_(schedulesSheet, payload, publishStatus, tz) {
+function handleSaveSchedule_(sheets, payload, publishStatus, tz) {
   const weekStart = normalizeDateISO_(payload.weekStart, tz);
   const incomingRows = Array.isArray(payload.rows) ? payload.rows : [];
 
-  if (!weekStart || incomingRows.length === 0) {
-    return jsonOutput_({ ok: false, error: 'Valid weekStart and non-empty rows array are required.' });
+  if (!weekStart) {
+    return jsonOutput_({ ok: false, error: 'Valid weekStart is required.' });
   }
 
   const nowISO = new Date().toISOString();
-  const existingRows = readSheetObjects_(schedulesSheet, SCHEDULE_HEADERS, tz, ['WeekStart']);
+  const existingRows = readSheetObjects_(sheets.schedulesSheet, SCHEDULE_HEADERS, tz, ['WeekStart']);
 
   const keptRows = existingRows.filter(function (row) {
     if (row.WeekStart !== weekStart) return true;
-    if (publishStatus === 'Published') return false; // Overwrite all rows for this week
-    return row.PublishStatus === 'Published'; // Keep live Published snapshot when saving Draft
+    if (publishStatus === 'Published') return false;
+    return row.PublishStatus === 'Published';
   });
 
-  const formattedRows = incomingRows.map(function (r, i) {
-    const empStatus = String(r.EmploymentStatus || 'Active').trim() === 'On Leave' ? 'On Leave' : 'Active';
-    const role = VALID_ROLES.indexOf(r.RoleCategory) !== -1 ? r.RoleCategory : 'Service Line';
-    const out = {
-      WeekStart: weekStart,
-      EmployeeID: String(r.EmployeeID || ('BMO-' + (1001 + i))).trim(),
-      EmployeeName: String(r.EmployeeName || '').trim(),
-      RoleCategory: role,
-      EmploymentStatus: empStatus,
-      PublishStatus: publishStatus,
-      UpdatedAt: nowISO,
-    };
+  const formattedRows = incomingRows
+    .filter(function (r) { return String(r.EmployeeName || '').trim() !== ''; })
+    .map(function (r, i) {
+      const empStatus = String(r.EmploymentStatus || 'Active').trim() === 'On Leave' ? 'On Leave' : 'Active';
+      const role = VALID_ROLES.indexOf(r.RoleCategory) !== -1 ? r.RoleCategory : 'Service Line';
+      const out = {
+        WeekStart: weekStart,
+        EmployeeID: String(r.EmployeeID || ('EMP-' + (1001 + i))).trim(),
+        EmployeeName: String(r.EmployeeName || '').trim(),
+        RoleCategory: role,
+        EmploymentStatus: empStatus,
+        PublishStatus: publishStatus,
+        UpdatedAt: nowISO,
+      };
 
-    DAY_COLS.forEach(function (col) {
-      if (empStatus === 'On Leave') {
-        out[col] = 'ON LEAVE';
-      } else {
-        const val = String(r[col] || 'OFF').trim();
-        out[col] = val || 'OFF';
-      }
+      DAY_COLS.forEach(function (col) {
+        if (empStatus === 'On Leave') {
+          out[col] = 'ON LEAVE';
+        } else {
+          const val = String(r[col] || 'OFF').trim();
+          out[col] = val || 'OFF';
+        }
+      });
+
+      return out;
     });
 
-    return out;
-  });
+  writeSheetObjects_(sheets.schedulesSheet, SCHEDULE_HEADERS, keptRows.concat(formattedRows));
 
-  writeSheetObjects_(schedulesSheet, SCHEDULE_HEADERS, keptRows.concat(formattedRows));
+  // Keep Roster synced with any staff included in saved schedule rows
+  const currentRoster = getAuthoritativeRoster_(sheets, existingRows, tz);
+  const rosterById = {};
+  const rosterOrder = [];
+  currentRoster.forEach(function (m) {
+    rosterById[m.EmployeeID] = m;
+    rosterOrder.push(m.EmployeeID);
+  });
+  formattedRows.forEach(function (r) {
+    if (!rosterById[r.EmployeeID]) {
+      rosterOrder.push(r.EmployeeID);
+    }
+    rosterById[r.EmployeeID] = {
+      EmployeeID: r.EmployeeID,
+      EmployeeName: r.EmployeeName,
+      RoleCategory: r.RoleCategory,
+      EmploymentStatus: r.EmploymentStatus,
+      UpdatedAt: nowISO,
+    };
+  });
+  const syncedRoster = rosterOrder.map(function (id) { return rosterById[id]; });
+  writeSheetObjects_(sheets.rosterSheet, ROSTER_HEADERS, syncedRoster);
+  PropertiesService.getScriptProperties().setProperty(PROP_ROSTER_INIT, 'true');
 
   return jsonOutput_({
     ok: true,
@@ -352,6 +601,7 @@ function handleSaveSchedule_(schedulesSheet, payload, publishStatus, tz) {
     publishStatus: publishStatus,
     updatedAt: nowISO,
     rowCount: formattedRows.length,
+    roster: syncedRoster,
   });
 }
 
@@ -359,7 +609,7 @@ function handleSaveSchedule_(schedulesSheet, payload, publishStatus, tz) {
  * Updates PTORequests row Status ('Approved' or 'Denied').
  * When 'Approved', automatically updates matching Mon–Sat cells in Schedules to "PTO".
  */
-function handleResolvePTO_(schedulesSheet, ptoSheet, payload, tz) {
+function handleResolvePTO_(sheets, payload, tz) {
   const requestId = String(payload.requestId || '').trim();
   const newStatus = String(payload.status || '').trim();
 
@@ -367,7 +617,7 @@ function handleResolvePTO_(schedulesSheet, ptoSheet, payload, tz) {
     return jsonOutput_({ ok: false, error: 'requestId and status ("Approved" or "Denied") are required.' });
   }
 
-  const ptoRows = readSheetObjects_(ptoSheet, PTO_HEADERS, tz, ['StartDate', 'EndDate']);
+  const ptoRows = readSheetObjects_(sheets.ptoSheet, PTO_HEADERS, tz, ['StartDate', 'EndDate']);
   let matchedRequest = null;
 
   ptoRows.forEach(function (row) {
@@ -381,12 +631,12 @@ function handleResolvePTO_(schedulesSheet, ptoSheet, payload, tz) {
     return jsonOutput_({ ok: false, error: 'RequestID not found: ' + requestId });
   }
 
-  writeSheetObjects_(ptoSheet, PTO_HEADERS, ptoRows);
+  writeSheetObjects_(sheets.ptoSheet, PTO_HEADERS, ptoRows);
 
   let updatedScheduleCells = 0;
   if (newStatus === 'Approved') {
     updatedScheduleCells = applyPtoCellsToSchedules_(
-      schedulesSheet,
+      sheets,
       matchedRequest.EmployeeName,
       matchedRequest.StartDate,
       matchedRequest.EndDate,
@@ -403,11 +653,11 @@ function handleResolvePTO_(schedulesSheet, ptoSheet, payload, tz) {
 
 /**
  * Marks matching Mon–Sat cells in Schedules as "PTO" for every date in [startDate..endDate].
- * If an affected future week has no rows yet, initializes Draft rows from the branch roster first.
+ * If an affected future week has no rows yet, initializes Draft rows from the team roster first.
  */
-function applyPtoCellsToSchedules_(schedulesSheet, employeeName, startDateISO, endDateISO, tz) {
-  const allRows = readSheetObjects_(schedulesSheet, SCHEDULE_HEADERS, tz, ['WeekStart']);
-  const roster = extractRoster_(allRows);
+function applyPtoCellsToSchedules_(sheets, employeeName, startDateISO, endDateISO, tz) {
+  const allRows = readSheetObjects_(sheets.schedulesSheet, SCHEDULE_HEADERS, tz, ['WeekStart']);
+  const roster = getAuthoritativeRoster_(sheets, allRows, tz);
   const nowISO = new Date().toISOString();
 
   const weekHits = {};
@@ -469,7 +719,7 @@ function applyPtoCellsToSchedules_(schedulesSheet, employeeName, startDateISO, e
   });
 
   if (updatedCount > 0) {
-    writeSheetObjects_(schedulesSheet, SCHEDULE_HEADERS, allRows);
+    writeSheetObjects_(sheets.schedulesSheet, SCHEDULE_HEADERS, allRows);
   }
 
   return updatedCount;
@@ -501,6 +751,7 @@ function readSheetObjects_(sheet, headers, tz, dateFields) {
   const rawValues = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
   const displayValues = sheet.getRange(2, 1, lastRow - 1, headers.length).getDisplayValues();
   const dateFieldSet = dateFields || [];
+  const hasEmpCols = headers.indexOf('EmployeeID') !== -1 && headers.indexOf('EmployeeName') !== -1;
   const list = [];
 
   for (let r = 0; r < rawValues.length; r++) {
@@ -516,6 +767,8 @@ function readSheetObjects_(sheet, headers, tz, dateFields) {
         obj[h] = String(dispRow[c] !== undefined ? dispRow[c] : '').trim();
       }
     }
+    if (obj.PublishStatus === 'Initialized') continue;
+    if (hasEmpCols && !obj.EmployeeID && !obj.EmployeeName) continue;
     list.push(obj);
   }
   return list;
@@ -565,27 +818,6 @@ function getCurrentMondayISO_() {
   const diff = day === 0 ? -6 : 1 - day;
   const mon = new Date(utc.getTime() + diff * 86400000);
   return Utilities.formatDate(mon, 'UTC', 'yyyy-MM-dd');
-}
-
-function seedDefault10thStreetWeek_(schedulesSheet) {
-  const monday = getCurrentMondayISO_();
-  const nowISO = new Date().toISOString();
-  const seed = [
-    [monday, 'BMO-1001', 'Catherine Moreau', 'Branch Management', 'Active', 'Published', '8:15 AM - 5:15 PM | Manager Office', '8:30 AM - 5:00 PM | Manager Office', '8:30 AM - 5:00 PM | Manager Office', '8:30 AM - 5:00 PM | Manager Office', '8:30 AM - 5:30 PM | Manager Office', 'OFF', nowISO],
-    [monday, 'BMO-1002', 'Marcus Vance', 'Branch Management', 'Active', 'Published', 'OFF', '8:30 AM - 5:15 PM | Asst. Manager Desk', '8:15 AM - 5:15 PM | Asst. Manager Desk', '8:15 AM - 5:15 PM | Asst. Manager Desk', '9:00 AM - 6:00 PM | Lobby Floor', '8:30 AM - 1:15 PM | Lobby Lead', nowISO],
-    [monday, 'BMO-1003', 'Devon Brooks', 'Service Line', 'Active', 'Published', '8:15 AM - 4:45 PM | Teller Line 1', '8:15 AM - 4:45 PM | Teller Line 1', 'OFF', '8:15 AM - 4:45 PM | Teller Line 1', '8:30 AM - 5:30 PM | Teller Line 1', '8:30 AM - 1:15 PM | Teller Line 1', nowISO],
-    [monday, 'BMO-1004', 'Sofia Alvarez', 'Service Line', 'Active', 'Published', '8:30 AM - 5:00 PM | Teller Line 2', '8:30 AM - 5:00 PM | Teller Line 2', '8:30 AM - 5:00 PM | Teller Line 2', '8:30 AM - 5:00 PM | Teller Line 2', '9:00 AM - 5:30 PM | Teller Line 2', 'OFF', nowISO],
-    [monday, 'BMO-1005', 'Jordan Patel', 'Service Line', 'Active', 'Published', '8:30 AM - 5:00 PM | Drive-Thru', 'OFF', '8:30 AM - 5:00 PM | Drive-Thru', '8:30 AM - 5:00 PM | Drive-Thru', '9:00 AM - 6:00 PM | Drive-Thru', '8:30 AM - 1:15 PM | Drive-Thru', nowISO],
-    [monday, 'BMO-1006', 'Tessa Lindqvist', 'Service Line', 'Active', 'Published', '10:00 AM - 5:15 PM | Teller Line 3', '10:00 AM - 5:15 PM | Teller Line 3', '8:30 AM - 5:00 PM | Teller Line 1', 'OFF', '9:30 AM - 6:00 PM | Teller Line 3', '8:45 AM - 1:15 PM | Teller Line 2', nowISO],
-    [monday, 'BMO-1007', 'Elena Rostova', 'Banker', 'Active', 'Published', '8:30 AM - 5:00 PM | Banker Desk 1', '8:30 AM - 5:00 PM | Banker Desk 1', '8:30 AM - 5:00 PM | Banker Desk 1', '8:30 AM - 5:00 PM | Banker Desk 1', '8:30 AM - 5:00 PM | Banker Desk 1', 'OFF', nowISO],
-    [monday, 'BMO-1008', 'Malik Robinson', 'Banker', 'Active', 'Published', '8:45 AM - 5:15 PM | Banker Desk 2', '8:45 AM - 5:15 PM | Banker Desk 2', 'OFF', '8:45 AM - 5:15 PM | Banker Desk 2', '9:00 AM - 5:30 PM | Banker Desk 2', '8:45 AM - 1:15 PM | New Accounts', nowISO],
-    [monday, 'BMO-1009', 'Claire Callahan', 'Banker', 'Active', 'Published', 'OFF', '9:00 AM - 5:00 PM | Lending Suite', '9:00 AM - 5:00 PM | Lending Suite', '9:00 AM - 5:00 PM | Lending Suite', '9:00 AM - 5:30 PM | Lending Suite', '8:45 AM - 1:15 PM | Banker Desk 1', nowISO],
-    [monday, 'BMO-1010', 'Hannah Miller', 'Banker', 'On Leave', 'Published', 'ON LEAVE', 'ON LEAVE', 'ON LEAVE', 'ON LEAVE', 'ON LEAVE', 'ON LEAVE', nowISO],
-  ];
-
-  const range = schedulesSheet.getRange(2, 1, seed.length, SCHEDULE_HEADERS.length);
-  range.setNumberFormat('@');
-  range.setValues(seed);
 }
 
 function jsonOutput_(data) {

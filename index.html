@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Slap Stick Scheduler | BMO Bank – 10th Street Branch (Indianapolis, IN)</title>
-  <meta name="description" content="Slap Stick Scheduler for BMO Bank – 10th Street Branch (Indianapolis, IN), powered by Google Sheets & Google Apps Script." />
+  <title>Slap Stick Scheduler</title>
+  <meta name="description" content="Slap Stick Scheduler — Team shift scheduling and PTO management powered by Google Sheets & Google Apps Script." />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     .tabular-nums { font-variant-numeric: tabular-nums; }
@@ -116,19 +116,18 @@
     // =========================================================================
     // CONFIGURATION: PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW
     // =========================================================================
-    // Leave empty ("") to run in automatic "Demo Mode – Local Storage" (Demo PIN: 1010).
+    // Leave empty ("") to run in automatic "Demo Mode – Local Storage" (Demo PIN: 1234).
     // Paste your deployed Web App URL (ending in /exec) to sync live with Google Sheets.
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz5eEnbMiWVCEW8YQGfV6OqiMifaYwv8d7RhixImtYOM-NwfjtG0n_Fe4CVKZLC0zyj/exec";
 
-    const DEMO_STORAGE_KEY = 'slap_stick_gsheets_demo_v1';
+    const DEMO_STORAGE_KEY = 'slap_stick_gsheets_demo_v2';
     const SESSION_PIN_KEY = 'slap_stick_manager_pin_session';
-    const DEMO_MANAGER_PIN = '1010';
+    const DEMO_MANAGER_PIN = '1234';
+    try { localStorage.removeItem('slap_stick_gsheets_demo_v1'); } catch (_) {}
 
     const BRANCH_INFO = {
       appName: 'Slap Stick Scheduler',
-      branchCode: '#1010',
-      branchName: 'BMO Bank – 10th Street Branch (Indianapolis, IN)',
-      address: '2620 E 10th St, Indianapolis, IN 46201',
+      subtitle: 'Branch Shift & PTO Scheduler',
       hoursLabel: 'Mon–Fri 9:00 AM – 5:00 PM • Sat 9:00 AM – 1:00 PM',
     };
 
@@ -379,63 +378,10 @@
     }
 
     function buildDemoSeedSheet() {
-      const currMon = getMonday(new Date());
-      const prevMon = addDays(currMon, -7);
-      const nextMon = addDays(currMon, 7);
-      const nowISO = new Date().toISOString();
-
-      const makeWeekRows = (weekStart, publishStatus) => [
-        { WeekStart: weekStart, EmployeeID: 'BMO-1001', EmployeeName: 'Catherine Moreau', RoleCategory: 'Branch Management', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: '8:15 AM - 5:15 PM | Manager Office', Tue: '8:30 AM - 5:00 PM | Manager Office', Wed: '8:30 AM - 5:00 PM | Manager Office', Thu: '8:30 AM - 5:00 PM | Manager Office', Fri: '8:30 AM - 5:30 PM | Manager Office', Sat: 'OFF', UpdatedAt: nowISO },
-        { WeekStart: weekStart, EmployeeID: 'BMO-1002', EmployeeName: 'Marcus Vance', RoleCategory: 'Branch Management', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: 'OFF', Tue: '8:30 AM - 5:15 PM | Asst. Manager Desk', Wed: '8:15 AM - 5:15 PM | Asst. Manager Desk', Thu: '8:15 AM - 5:15 PM | Asst. Manager Desk', Fri: '9:00 AM - 6:00 PM | Lobby Floor', Sat: '8:30 AM - 1:15 PM | Lobby Lead', UpdatedAt: nowISO },
-        { WeekStart: weekStart, EmployeeID: 'BMO-1003', EmployeeName: 'Devon Brooks', RoleCategory: 'Service Line', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: '8:15 AM - 4:45 PM | Teller Line 1', Tue: '8:15 AM - 4:45 PM | Teller Line 1', Wed: 'OFF', Thu: '8:15 AM - 4:45 PM | Teller Line 1', Fri: '8:30 AM - 5:30 PM | Teller Line 1', Sat: '8:30 AM - 1:15 PM | Teller Line 1', UpdatedAt: nowISO },
-        { WeekStart: weekStart, EmployeeID: 'BMO-1004', EmployeeName: 'Sofia Alvarez', RoleCategory: 'Service Line', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: '8:30 AM - 5:00 PM | Teller Line 2', Tue: '8:30 AM - 5:00 PM | Teller Line 2', Wed: '8:30 AM - 5:00 PM | Teller Line 2', Thu: '8:30 AM - 5:00 PM | Teller Line 2', Fri: '9:00 AM - 5:30 PM | Teller Line 2', Sat: 'OFF', UpdatedAt: nowISO },
-        { WeekStart: weekStart, EmployeeID: 'BMO-1005', EmployeeName: 'Jordan Patel', RoleCategory: 'Service Line', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: '8:30 AM - 5:00 PM | Drive-Thru', Tue: 'OFF', Wed: '8:30 AM - 5:00 PM | Drive-Thru', Thu: '8:30 AM - 5:00 PM | Drive-Thru', Fri: '9:00 AM - 6:00 PM | Drive-Thru', Sat: '8:30 AM - 1:15 PM | Drive-Thru', UpdatedAt: nowISO },
-        { WeekStart: weekStart, EmployeeID: 'BMO-1006', EmployeeName: 'Tessa Lindqvist', RoleCategory: 'Service Line', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: '10:00 AM - 5:15 PM | Teller Line 3', Tue: '10:00 AM - 5:15 PM | Teller Line 3', Wed: '8:30 AM - 5:00 PM | Teller Line 1', Thu: 'OFF', Fri: '9:30 AM - 6:00 PM | Teller Line 3', Sat: '8:45 AM - 1:15 PM | Teller Line 2', UpdatedAt: nowISO },
-        { WeekStart: weekStart, EmployeeID: 'BMO-1007', EmployeeName: 'Elena Rostova', RoleCategory: 'Banker', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: '8:30 AM - 5:00 PM | Banker Desk 1', Tue: '8:30 AM - 5:00 PM | Banker Desk 1', Wed: '8:30 AM - 5:00 PM | Banker Desk 1', Thu: '8:30 AM - 5:00 PM | Banker Desk 1', Fri: '8:30 AM - 5:00 PM | Banker Desk 1', Sat: 'OFF', UpdatedAt: nowISO },
-        { WeekStart: weekStart, EmployeeID: 'BMO-1008', EmployeeName: 'Malik Robinson', RoleCategory: 'Banker', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: '8:45 AM - 5:15 PM | Banker Desk 2', Tue: '8:45 AM - 5:15 PM | Banker Desk 2', Wed: 'OFF', Thu: '8:45 AM - 5:15 PM | Banker Desk 2', Fri: '9:00 AM - 5:30 PM | Banker Desk 2', Sat: '8:45 AM - 1:15 PM | New Accounts', UpdatedAt: nowISO },
-        { WeekStart: weekStart, EmployeeID: 'BMO-1009', EmployeeName: 'Claire Callahan', RoleCategory: 'Banker', EmploymentStatus: 'Active', PublishStatus: publishStatus, Mon: 'OFF', Tue: '9:00 AM - 5:00 PM | Lending Suite', Wed: '9:00 AM - 5:00 PM | Lending Suite', Thu: '9:00 AM - 5:00 PM | Lending Suite', Fri: '9:00 AM - 5:30 PM | Lending Suite', Sat: '8:45 AM - 1:15 PM | Banker Desk 1', UpdatedAt: nowISO },
-        { WeekStart: weekStart, EmployeeID: 'BMO-1010', EmployeeName: 'Hannah Miller', RoleCategory: 'Banker', EmploymentStatus: 'On Leave', PublishStatus: publishStatus, Mon: 'ON LEAVE', Tue: 'ON LEAVE', Wed: 'ON LEAVE', Thu: 'ON LEAVE', Fri: 'ON LEAVE', Sat: 'ON LEAVE', UpdatedAt: nowISO },
-      ];
-
-      // Mark Elena Rostova on PTO on Thursday of current week as sample approved PTO
-      const currRows = makeWeekRows(currMon, 'Published');
-      currRows[6].Thu = 'PTO';
-
       return {
-        Schedules: [
-          ...makeWeekRows(prevMon, 'Published'),
-          ...currRows,
-          ...makeWeekRows(nextMon, 'Draft'),
-        ],
-        PTORequests: [
-          {
-            RequestID: 'PTO-1041A',
-            EmployeeName: 'Sofia Alvarez',
-            StartDate: addDays(currMon, 4),
-            EndDate: addDays(currMon, 5),
-            Notes: 'Family wedding out of state (Friday & Saturday)',
-            Status: 'Pending',
-            SubmittedAt: nowISO,
-          },
-          {
-            RequestID: 'PTO-1042B',
-            EmployeeName: 'Devon Brooks',
-            StartDate: addDays(nextMon, 1),
-            EndDate: addDays(nextMon, 1),
-            Notes: 'Morning dental appointment',
-            Status: 'Pending',
-            SubmittedAt: nowISO,
-          },
-          {
-            RequestID: 'PTO-1039C',
-            EmployeeName: 'Elena Rostova',
-            StartDate: addDays(currMon, 3),
-            EndDate: addDays(currMon, 3),
-            Notes: 'Approved personal day',
-            Status: 'Approved',
-            SubmittedAt: nowISO,
-          },
-        ],
+        Roster: [],
+        Schedules: [],
+        PTORequests: [],
       };
     }
 
@@ -445,30 +391,15 @@
         db = buildDemoSeedSheet();
         writeDemoDB(db);
       }
+      if (!Array.isArray(db.Roster)) {
+        db.Roster = [];
+        writeDemoDB(db);
+      }
       return db;
     }
 
-    function extractRosterFromSchedules(scheduleRows) {
-      const map = new Map();
-      for (const r of scheduleRows) {
-        const key = r.EmployeeID || r.EmployeeName;
-        if (!key) continue;
-        const prev = map.get(key);
-        if (!prev || String(r.UpdatedAt) >= String(prev.UpdatedAt)) {
-          map.set(key, {
-            EmployeeID: r.EmployeeID,
-            EmployeeName: r.EmployeeName,
-            RoleCategory: r.RoleCategory,
-            EmploymentStatus: r.EmploymentStatus || 'Active',
-            UpdatedAt: r.UpdatedAt || '',
-          });
-        }
-      }
-      return Array.from(map.values());
-    }
-
     function applyApprovedPtoInDemoDB(db, employeeName, startDateISO, endDateISO) {
-      const roster = extractRosterFromSchedules(db.Schedules);
+      const roster = Array.isArray(db.Roster) ? db.Roster : [];
       const nowISO = new Date().toISOString();
       const weekHits = {};
 
@@ -537,9 +468,9 @@
         const db = ensureDemoDB();
         const isManager = Boolean(managerPin && String(managerPin).trim() === DEMO_MANAGER_PIN);
         if (managerPin && !isManager) {
-          return { ok: false, authError: true, error: 'Incorrect Demo Manager PIN (use 1010).' };
+          return { ok: false, authError: true, error: `Incorrect Demo Manager PIN (use ${DEMO_MANAGER_PIN}).` };
         }
-        const roster = extractRosterFromSchedules(db.Schedules);
+        const roster = JSON.parse(JSON.stringify(db.Roster || []));
         const schedules = db.Schedules.filter((r) => {
           if (!isManager && r.PublishStatus !== 'Published') return false;
           if (weekStart && r.WeekStart !== weekStart) return false;
@@ -588,7 +519,7 @@
           const valid = String(payload.pin || '').trim() === DEMO_MANAGER_PIN;
           return valid
             ? { ok: true, valid: true }
-            : { ok: false, valid: false, authError: true, error: 'Incorrect Manager PIN (Demo Mode PIN is 1010).' };
+            : { ok: false, valid: false, authError: true, error: `Incorrect Manager PIN (Demo Mode PIN is ${DEMO_MANAGER_PIN}).` };
         }
 
         if (act === 'submitPTO') {
@@ -610,6 +541,60 @@
           return { ok: false, authError: true, error: 'Unauthorized: Invalid Manager PIN.' };
         }
 
+        if (act === 'upsertRosterMember') {
+          const raw = payload.member || payload;
+          const nowISO = new Date().toISOString();
+          const empStatus = raw.EmploymentStatus === 'On Leave' ? 'On Leave' : 'Active';
+          const memberObj = {
+            EmployeeID: String(raw.EmployeeID || '').trim(),
+            EmployeeName: String(raw.EmployeeName || '').trim(),
+            RoleCategory: ROLE_MAP[raw.RoleCategory] ? raw.RoleCategory : 'Service Line',
+            EmploymentStatus: empStatus,
+            UpdatedAt: nowISO,
+          };
+          const idx = db.Roster.findIndex((r) => r.EmployeeID === memberObj.EmployeeID);
+          if (idx >= 0) db.Roster[idx] = memberObj;
+          else db.Roster.push(memberObj);
+
+          const currMon = getMonday(new Date());
+          for (const row of db.Schedules) {
+            if (row.EmployeeID === memberObj.EmployeeID && (row.PublishStatus === 'Draft' || row.WeekStart >= currMon)) {
+              const wasLeave = row.EmploymentStatus === 'On Leave';
+              row.EmployeeName = memberObj.EmployeeName;
+              row.RoleCategory = memberObj.RoleCategory;
+              row.EmploymentStatus = empStatus;
+              if (empStatus === 'On Leave') {
+                for (const dk of DAY_KEYS) row[dk] = 'ON LEAVE';
+              } else if (wasLeave) {
+                for (const dk of DAY_KEYS) if (row[dk] === 'ON LEAVE') row[dk] = 'OFF';
+              }
+              row.UpdatedAt = nowISO;
+            }
+          }
+          writeDemoDB(db);
+          return { ok: true, member: memberObj, roster: JSON.parse(JSON.stringify(db.Roster)) };
+        }
+
+        if (act === 'removeRosterMember') {
+          const empId = String(payload.employeeId || '').trim();
+          const empNameLower = String(payload.employeeName || '').trim().toLowerCase();
+          const matches = (r) =>
+            (empId && r.EmployeeID === empId) ||
+            (!empId && empNameLower && String(r.EmployeeName || '').trim().toLowerCase() === empNameLower);
+
+          db.Roster = db.Roster.filter((r) => !matches(r));
+          const currMon = getMonday(new Date());
+          const cutoff = payload.weekStart && payload.weekStart < currMon ? payload.weekStart : currMon;
+          db.Schedules = db.Schedules.filter((r) => {
+            if (!matches(r)) return true;
+            if (r.PublishStatus === 'Draft') return false;
+            if (!r.WeekStart || r.WeekStart >= cutoff) return false;
+            return true;
+          });
+          writeDemoDB(db);
+          return { ok: true, removedEmployeeId: empId, roster: JSON.parse(JSON.stringify(db.Roster)) };
+        }
+
         if (act === 'saveSchedule' || act === 'publishSchedule') {
           const targetStatus = act === 'publishSchedule' ? 'Published' : (payload.publishStatus || 'Draft');
           const nowISO = new Date().toISOString();
@@ -618,7 +603,7 @@
             if (targetStatus === 'Published') return false;
             return r.PublishStatus === 'Published';
           });
-          for (const row of payload.rows) {
+          for (const row of (payload.rows || [])) {
             const onLeave = row.EmploymentStatus === 'On Leave';
             db.Schedules.push({
               WeekStart: payload.weekStart,
@@ -635,9 +620,19 @@
               Sat: onLeave ? 'ON LEAVE' : (row.Sat || 'OFF'),
               UpdatedAt: nowISO,
             });
+            const rIdx = db.Roster.findIndex((m) => m.EmployeeID === row.EmployeeID);
+            const rosterEntry = {
+              EmployeeID: row.EmployeeID,
+              EmployeeName: row.EmployeeName,
+              RoleCategory: row.RoleCategory,
+              EmploymentStatus: onLeave ? 'On Leave' : 'Active',
+              UpdatedAt: nowISO,
+            };
+            if (rIdx >= 0) db.Roster[rIdx] = rosterEntry;
+            else db.Roster.push(rosterEntry);
           }
           writeDemoDB(db);
-          return { ok: true, weekStart: payload.weekStart, publishStatus: targetStatus, updatedAt: nowISO };
+          return { ok: true, weekStart: payload.weekStart, publishStatus: targetStatus, updatedAt: nowISO, roster: JSON.parse(JSON.stringify(db.Roster)) };
         }
 
         if (act === 'resolvePTO') {
@@ -666,7 +661,7 @@
     }
 
     // =========================================================================
-    // BMO BANK VECTOR LOGO & TEENY MASCOT SVG
+    // BRAND VECTOR LOGO & TEENY MASCOT SVG
     // =========================================================================
     function bmoLogoSVG(heightClass = 'h-9') {
       return `
@@ -681,7 +676,7 @@
     }
 
     const TEENY_META = {
-      idle: { label: 'On Duty', dot: 'bg-[#00875A]', badge: 'bg-[#EBF5FB] text-[#0075BE] border-[#B3D9F2]', defaultTip: '10th St Branch Ready!' },
+      idle: { label: 'On Duty', dot: 'bg-[#00875A]', badge: 'bg-[#EBF5FB] text-[#0075BE] border-[#B3D9F2]', defaultTip: 'Schedule Ready!' },
       celebrate: { label: 'Published!', dot: 'bg-[#00875A]', badge: 'bg-[#ECFDF5] text-[#00875A] border-[#A7F3D0]', defaultTip: 'Schedule published! Woof!' },
       pending: { label: 'PTO Review', dot: 'bg-amber-500', badge: 'bg-amber-50 text-amber-900 border-amber-300', defaultTip: 'Pending PTO in Inbox' },
       alert: { label: 'Check Coverage', dot: 'bg-[#ED1C24]', badge: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]', defaultTip: 'Position coverage needed' },
@@ -922,6 +917,9 @@
       ptoInboxFilter: 'all', // 'all' | 'Pending'
       shiftModal: null, // { empId, empName, role, dayKey, dayDate, mode, start24, end24, station }
       rosterModalOpen: false,
+      confirmRemoveEmpId: null,
+      newMemberRole: 'Service Line',
+      newMemberStatus: 'Active',
       dragSource: null, // { empId, dayKey, value }
 
       // Teeny Mascot & Toasts
@@ -933,6 +931,37 @@
       teenySound: true,
       toast: null,
     };
+
+    function generateNextEmployeeId() {
+      let maxNum = 1000;
+      for (const item of [...state.roster, ...state.workingRows]) {
+        const m = String(item?.EmployeeID || '').match(/(\d+)$/);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (!Number.isNaN(n) && n > maxNum) maxNum = n;
+        }
+      }
+      return `EMP-${maxNum + 1}`;
+    }
+
+    function makeBlankWeekRow(emp, weekStart) {
+      const onLeave = emp.EmploymentStatus === 'On Leave';
+      return {
+        WeekStart: weekStart,
+        EmployeeID: emp.EmployeeID,
+        EmployeeName: emp.EmployeeName,
+        RoleCategory: emp.RoleCategory,
+        EmploymentStatus: onLeave ? 'On Leave' : 'Active',
+        PublishStatus: 'Draft',
+        Mon: onLeave ? 'ON LEAVE' : 'OFF',
+        Tue: onLeave ? 'ON LEAVE' : 'OFF',
+        Wed: onLeave ? 'ON LEAVE' : 'OFF',
+        Thu: onLeave ? 'ON LEAVE' : 'OFF',
+        Fri: onLeave ? 'ON LEAVE' : 'OFF',
+        Sat: onLeave ? 'ON LEAVE' : 'OFF',
+        UpdatedAt: '',
+      };
+    }
 
     function playTeenyChime() {
       if (!state.teenySound) return;
@@ -994,7 +1023,6 @@
         const data = await apiGetWeekData(targetWeek, state.isManager ? state.managerPin : '');
         if (!data.ok) {
           if (data.authError) {
-            // Clear invalid sessionStorage PIN and fall back to Employee Read-Only view
             state.managerPin = '';
             state.isManager = false;
             try { sessionStorage.removeItem(SESSION_PIN_KEY); } catch (_) {}
@@ -1014,34 +1042,47 @@
 
         state.publishedRows = pubRows;
 
+        const currentMon = getMonday(new Date());
+        const isCurrentOrFuture = targetWeek >= currentMon;
+
         if (state.isManager) {
+          let baseRows = [];
           if (draftRows.length > 0) {
-            state.workingRows = draftRows.map((r) => ({ ...r }));
+            baseRows = draftRows.map((r) => ({ ...r }));
             state.activeSourceStatus = 'Draft';
           } else if (pubRows.length > 0) {
-            state.workingRows = pubRows.map((r) => ({ ...r }));
+            baseRows = pubRows.map((r) => ({ ...r }));
             state.activeSourceStatus = 'Published';
           } else {
-            // Initialize blank week from branch roster so manager can schedule immediately
-            state.workingRows = state.roster.map((emp) => {
-              const onLeave = emp.EmploymentStatus === 'On Leave';
-              return {
-                WeekStart: targetWeek,
-                EmployeeID: emp.EmployeeID,
-                EmployeeName: emp.EmployeeName,
-                RoleCategory: emp.RoleCategory,
-                EmploymentStatus: emp.EmploymentStatus || 'Active',
-                PublishStatus: 'Draft',
-                Mon: onLeave ? 'ON LEAVE' : 'OFF',
-                Tue: onLeave ? 'ON LEAVE' : 'OFF',
-                Wed: onLeave ? 'ON LEAVE' : 'OFF',
-                Thu: onLeave ? 'ON LEAVE' : 'OFF',
-                Fri: onLeave ? 'ON LEAVE' : 'OFF',
-                Sat: onLeave ? 'ON LEAVE' : 'OFF',
-                UpdatedAt: '',
-              };
-            });
             state.activeSourceStatus = 'New';
+          }
+
+          if (isCurrentOrFuture) {
+            const rosterById = new Map(state.roster.map((m) => [m.EmployeeID, m]));
+            const kept = baseRows
+              .filter((r) => rosterById.has(r.EmployeeID))
+              .map((r) => {
+                const rm = rosterById.get(r.EmployeeID);
+                const onLeave = rm.EmploymentStatus === 'On Leave';
+                return {
+                  ...r,
+                  EmployeeName: rm.EmployeeName,
+                  RoleCategory: rm.RoleCategory,
+                  EmploymentStatus: rm.EmploymentStatus || 'Active',
+                  ...(onLeave
+                    ? { Mon: 'ON LEAVE', Tue: 'ON LEAVE', Wed: 'ON LEAVE', Thu: 'ON LEAVE', Fri: 'ON LEAVE', Sat: 'ON LEAVE' }
+                    : {}),
+                };
+              });
+            const existingIds = new Set(kept.map((r) => r.EmployeeID));
+            for (const emp of state.roster) {
+              if (!existingIds.has(emp.EmployeeID)) {
+                kept.push(makeBlankWeekRow(emp, targetWeek));
+              }
+            }
+            state.workingRows = kept;
+          } else {
+            state.workingRows = baseRows;
           }
         } else {
           state.workingRows = [];
@@ -1097,7 +1138,10 @@
       if (state.activeSourceStatus === 'Published' && !state.hasUnsavedEdits && displayRows.length > 0) {
         return { status: 'celebrate', tooltip: 'All 6 days covered & published!', coveredDays, pendingCount };
       }
-      return { status: 'idle', tooltip: '10th St Branch Ready!', coveredDays, pendingCount };
+      if (state.roster.length === 0) {
+        return { status: 'idle', tooltip: state.isManager ? 'Add team members to start!' : 'Schedule Ready!', coveredDays, pendingCount };
+      }
+      return { status: 'idle', tooltip: 'Schedule Ready!', coveredDays, pendingCount };
     }
 
     function renderTeenyMascot() {
@@ -1147,7 +1191,7 @@
           <button type="button" data-action="toggle-teeny"
             class="hidden lg:inline-flex relative items-center gap-1.5 px-3 py-1.5 rounded-2xl border text-left transition-all cursor-pointer shadow-xs ${meta.badge}">
             <div class="flex flex-col leading-tight">
-              <span class="text-[10px] font-extrabold uppercase tracking-wider opacity-80">Teeny • 10th St Mascot</span>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider opacity-80">Teeny • Mascot</span>
               <span class="text-xs font-bold whitespace-nowrap">${esc(bubbleText)}</span>
             </div>
           </button>
@@ -1156,7 +1200,7 @@
             <div style="top:186px" class="teeny-card-pop absolute left-0 z-50 w-[328px] sm:w-[360px] rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
               <div class="bg-[#001928] text-white px-4 py-3 flex items-center justify-between">
                 <div>
-                  <h3 class="text-xs font-extrabold tracking-wide">Teeny’s 10th Street Companion</h3>
+                  <h3 class="text-xs font-extrabold tracking-wide">Teeny’s Schedule Companion</h3>
                   <p class="text-[10px] text-sky-200">Long-Haired Mini Dachshund • Click Teeny or ✕ to shrink</p>
                 </div>
                 <div class="flex items-center gap-1">
@@ -1204,16 +1248,12 @@
                 ${bmoLogoSVG('h-9')}
                 <div class="flex flex-col pl-2.5 border-l border-slate-200">
                   <span class="text-sm font-extrabold tracking-tight text-[#001928] leading-tight">${esc(BRANCH_INFO.appName)}</span>
-                  <span class="text-[11px] font-semibold text-[#0079C1] leading-tight">BMO Bank – 10th Street Branch</span>
+                  <span class="text-[11px] font-semibold text-[#0079C1] leading-tight">${esc(BRANCH_INFO.subtitle)}</span>
                 </div>
               </div>
 
               <div class="hidden xl:block pl-3 border-l border-slate-200">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold text-[#001928]">${esc(BRANCH_INFO.branchCode)}</span>
-                  <span class="text-xs font-semibold text-slate-700">${esc(BRANCH_INFO.branchName)}</span>
-                </div>
-                <p class="text-[11px] text-slate-500">${esc(BRANCH_INFO.address)}</p>
+                <span class="text-xs font-semibold text-slate-600">${esc(BRANCH_INFO.hoursLabel)}</span>
               </div>
 
               ${renderTeenyMascot()}
@@ -1226,7 +1266,7 @@
                   <span class="w-2 h-2 rounded-full bg-[#00875A]"></span> Google Sheets Live
                 </span>
               ` : `
-                <span title="Set APPS_SCRIPT_URL in index.html to connect Google Sheets. Demo PIN: 1010"
+                <span title="Set APPS_SCRIPT_URL in index.html to connect Google Sheets. Demo PIN: ${DEMO_MANAGER_PIN}"
                   class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-300">
                   <span class="w-2 h-2 rounded-full bg-amber-500"></span> Demo Mode – Local Storage
                 </span>
@@ -1240,8 +1280,9 @@
 
               ${state.isManager ? `
                 <button type="button" data-action="open-roster"
-                  class="px-3 py-2 rounded-lg text-xs font-semibold text-[#001928] bg-white border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] cursor-pointer">
-                  Roster & Leave
+                  class="px-3 py-2 rounded-lg text-xs font-bold text-[#001928] bg-white border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] inline-flex items-center gap-1.5 cursor-pointer">
+                  <span>Manage Roster</span>
+                  <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EBF5FB] text-[#0079C1] tabular-nums">${state.roster.length}</span>
                 </button>
 
                 <button type="button" data-action="toggle-pto-inbox"
@@ -1261,7 +1302,7 @@
                 </button>
               ` : `
                 <button type="button" data-action="open-pin-modal"
-                  title="Unlock Manager Mode with Branch PIN"
+                  title="Unlock Manager Mode with Manager PIN"
                   class="px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-[#F8FAFC] border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] inline-flex items-center gap-1.5 cursor-pointer">
                   <span>🔒 Manager Mode</span>
                 </button>
@@ -1313,6 +1354,50 @@
         : ROLES.map((r) => ({ roleMeta: r, members: filteredRows.filter((m) => m.RoleCategory === r.id) })).filter((s) => s.members.length > 0);
 
       if (!state.loading && rows.length === 0) {
+        if (editable) {
+          if (state.roster.length === 0) {
+            return `
+              <div class="bg-white rounded-xl border border-slate-200 p-12 text-center space-y-3 shadow-xs">
+                <div class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#EBF5FB] text-[#0079C1] border border-[#99CFEF]">
+                  Fresh Roster
+                </div>
+                <h2 class="text-base font-extrabold text-[#001928]">No Team Members on the Roster Yet</h2>
+                <p class="text-xs text-slate-500 max-w-md mx-auto">
+                  Start fresh by adding your team members and positions. Once added, you can assign shifts, manage PTO requests, and publish the weekly schedule.
+                </p>
+                <div class="pt-1">
+                  <button type="button" data-action="open-roster"
+                    class="px-4 py-2.5 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] shadow-xs transition-colors cursor-pointer">
+                    + Add Team Members
+                  </button>
+                </div>
+              </div>
+            `;
+          }
+
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 p-12 text-center space-y-3 shadow-xs">
+              <div class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                Empty Week
+              </div>
+              <h2 class="text-base font-extrabold text-[#001928]">No Shifts Recorded for ${formatWeekRange(state.weekStart)}</h2>
+              <p class="text-xs text-slate-500 max-w-md mx-auto">
+                This historical week has no saved schedule rows. You can populate it from your current ${state.roster.length}-person roster if needed.
+              </p>
+              <div class="pt-1 flex items-center justify-center gap-2">
+                <button type="button" data-action="populate-week-from-roster"
+                  class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] shadow-xs cursor-pointer">
+                  Load Current Roster (${state.roster.length})
+                </button>
+                <button type="button" data-action="open-roster"
+                  class="px-4 py-2 rounded-lg text-xs font-semibold text-[#001928] bg-white border border-slate-300 hover:border-[#0079C1] cursor-pointer">
+                  Manage Roster
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
         return `
           <div class="bg-white rounded-xl border border-slate-200 p-12 text-center space-y-2.5 shadow-xs">
             <div class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200">
@@ -1320,7 +1405,10 @@
             </div>
             <h2 class="text-base font-extrabold text-[#001928]">No Published Schedule for ${formatWeekRange(state.weekStart)}</h2>
             <p class="text-xs text-slate-500 max-w-md mx-auto">
-              Branch Management has not yet published shifts for this week. Need time off? Click <strong>+ Request PTO</strong> above at any time.
+              ${state.roster.length === 0
+                ? 'The team roster and weekly shifts have not been set up yet. Managers can click <strong>Manager Mode</strong> above to add staff and publish a schedule.'
+                : 'Management has not yet published shifts for this week. Need time off? Click <strong>+ Request PTO</strong> above at any time.'
+              }
             </p>
           </div>
         `;
@@ -1335,7 +1423,15 @@
               <thead>
                 <tr class="bg-[#F8FAFC] border-b border-slate-200">
                   <th class="sticky left-0 z-20 bg-[#F8FAFC] text-left px-3.5 py-3 w-[240px] min-w-[240px] border-r border-slate-200">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#001928]">Branch Staff & Weekly Hours</div>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[11px] font-bold uppercase tracking-wider text-[#001928]">Team & Weekly Hours</span>
+                      ${editable ? `
+                        <button type="button" data-action="open-roster"
+                          class="no-print text-[10px] font-bold text-[#0079C1] hover:underline cursor-pointer">
+                          + Add / Remove
+                        </button>
+                      ` : ''}
+                    </div>
                     <div class="text-[10px] font-medium text-slate-500 mt-0.5">
                       ${activeCount} Active${leaveCount > 0 ? ` • ${leaveCount} On Leave` : ''}
                     </div>
@@ -1352,6 +1448,14 @@
                 </tr>
               </thead>
               <tbody>
+                ${filteredRows.length === 0 ? `
+                  <tr>
+                    <td colspan="7" class="px-6 py-10 text-center text-xs text-slate-500">
+                      No team members match the selected position filter.
+                      <button type="button" data-action="clear-pos-filter" class="ml-1.5 font-bold text-[#0079C1] hover:underline cursor-pointer">Show All Positions</button>
+                    </td>
+                  </tr>
+                ` : ''}
                 ${sections.map((sec) => `
                   ${sec.roleMeta ? `
                     <tr class="bg-slate-100/85 border-y border-slate-200">
@@ -1516,7 +1620,7 @@
     // =========================================================================
     function renderMainWorkspace() {
       const rowsToRender = state.isManager ? state.workingRows : state.publishedRows;
-      const isPubClean = state.activeSourceStatus === 'Published' && !state.hasUnsavedEdits;
+      const isPubClean = state.activeSourceStatus === 'Published' && !state.hasUnsavedEdits && rowsToRender.length > 0;
 
       return `
         <div class="space-y-4">
@@ -1525,14 +1629,14 @@
             <div class="flex items-center gap-3">
               ${bmoLogoSVG('h-8')}
               <div class="border-l border-slate-300 pl-3">
-                <div class="text-xs font-extrabold text-[#001928]">${esc(BRANCH_INFO.appName)} • ${esc(BRANCH_INFO.branchName)}</div>
-                <div class="text-[10px] text-slate-600">${esc(BRANCH_INFO.branchCode)} • ${esc(BRANCH_INFO.address)}</div>
+                <div class="text-xs font-extrabold text-[#001928]">${esc(BRANCH_INFO.appName)}</div>
+                <div class="text-[10px] text-slate-600">${esc(BRANCH_INFO.hoursLabel)}</div>
               </div>
             </div>
             <div class="text-right tabular-nums">
               <div class="text-xs font-bold text-[#0079C1]">Week of ${formatWeekRange(state.weekStart)}</div>
               <div class="text-[10px] text-slate-500">
-                ${state.lastPublishedAt ? `Last Published: ${esc(formatTimestamp(state.lastPublishedAt))}` : 'Branch Schedule'}
+                ${state.lastPublishedAt ? `Last Published: ${esc(formatTimestamp(state.lastPublishedAt))}` : 'Weekly Schedule'}
               </div>
             </div>
           </div>
@@ -1541,14 +1645,14 @@
           <div class="no-print flex flex-wrap items-end justify-between gap-3">
             <div>
               <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#0079C1]">
-                ${esc(BRANCH_INFO.branchCode)} • ${esc(BRANCH_INFO.branchName)}
+                Weekly Staff Schedule
               </div>
               <h1 class="text-lg sm:text-xl font-extrabold text-[#001928]">
-                ${state.isManager ? 'Slap Stick Scheduler — Manager Schedule Builder' : 'Slap Stick Scheduler — Published Branch Schedule'}
+                ${state.isManager ? 'Slap Stick Scheduler — Schedule Builder' : 'Slap Stick Scheduler — Published Schedule'}
               </h1>
               <p class="text-xs text-slate-500">
                 ${state.isManager
-                  ? 'Manager Mode Unlocked • Edit shifts, toggle On Leave status, review PTO Inbox, and save Draft or Publish to Google Sheets.'
+                  ? 'Manager Mode Unlocked • Manage roster members, assign shifts, review PTO Inbox, and save Draft or Publish to Google Sheets.'
                   : `${esc(BRANCH_INFO.hoursLabel)} • Showing official Published shifts only.`
                 }
               </p>
@@ -1605,23 +1709,23 @@
                   <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#00875A] text-xs font-bold">
                     Published
                   </span>
-                ` : `
+                ` : rowsToRender.length > 0 ? `
                   <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF5FB] border border-[#99CFEF] text-[#0079C1] text-xs font-bold">
-                    Saved Draft
+                    ${state.activeSourceStatus === 'Draft' ? 'Saved Draft' : 'Ready to Schedule'}
                   </span>
-                `}
+                ` : ''}
 
-                <button type="button" data-action="copy-prev-week" ${state.saving ? 'disabled' : ''}
+                <button type="button" data-action="copy-prev-week" ${state.saving || state.roster.length === 0 ? 'disabled' : ''}
                   class="px-3 py-2 rounded-lg text-xs font-semibold text-[#001928] bg-white border border-slate-300 hover:border-[#0079C1] hover:text-[#0079C1] disabled:opacity-50 cursor-pointer">
                   Copy Prev Week
                 </button>
 
-                <button type="button" data-action="save-draft" ${state.saving ? 'disabled' : ''}
+                <button type="button" data-action="save-draft" ${state.saving || (rowsToRender.length === 0 && !state.hasUnsavedEdits) ? 'disabled' : ''}
                   class="px-3.5 py-2 rounded-lg text-xs font-bold text-[#0079C1] bg-[#EBF5FB] border border-[#99CFEF] hover:bg-sky-100 disabled:opacity-50 cursor-pointer">
                   ${state.saving ? 'Saving...' : 'Save Draft'}
                 </button>
 
-                <button type="button" data-action="publish-schedule" ${state.saving ? 'disabled' : ''}
+                <button type="button" data-action="publish-schedule" ${state.saving || (rowsToRender.length === 0 && !state.hasUnsavedEdits && state.publishedRows.length === 0) ? 'disabled' : ''}
                   class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#00875A] hover:bg-emerald-700 shadow-xs disabled:opacity-50 cursor-pointer">
                   ${state.saving ? 'Publishing...' : 'Publish Schedule'}
                 </button>
@@ -1653,7 +1757,7 @@
             </div>
             <div>
               <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#0079C1]">Manager Mode Access</div>
-              <h2 class="text-base font-extrabold text-[#001928] mt-0.5">Enter Branch Manager PIN</h2>
+              <h2 class="text-base font-extrabold text-[#001928] mt-0.5">Enter Manager PIN</h2>
               <p class="text-xs text-slate-500 mt-1">
                 Verified once against Google Apps Script and stored in <code class="bg-slate-100 px-1 rounded">sessionStorage</code> for this browser session.
               </p>
@@ -1666,7 +1770,7 @@
               </div>
             ` : ''}
             ${!isLiveCloudMode() ? `
-              <p class="text-[11px] text-center text-slate-400">Demo Mode Manager PIN: <strong class="font-mono text-slate-600">1010</strong></p>
+              <p class="text-[11px] text-center text-slate-400">Demo Mode Manager PIN: <strong class="font-mono text-slate-600">${DEMO_MANAGER_PIN}</strong></p>
             ` : ''}
             <div class="flex justify-end gap-2 pt-1">
               <button type="button" data-action="close-pin-modal" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
@@ -1688,16 +1792,21 @@
           <form id="pto-submit-form" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
             <div class="px-5 py-4 bg-[#001928] text-white flex items-center justify-between">
               <div>
-                <h2 class="text-base font-bold">Submit Branch Time-Off (PTO) Request</h2>
-                <p class="text-xs text-sky-200 mt-0.5">BMO Bank – 10th Street Branch • Sent directly to Manager PTO Inbox</p>
+                <h2 class="text-base font-bold">Submit Time-Off (PTO) Request</h2>
+                <p class="text-xs text-sky-200 mt-0.5">Sent directly to the Manager PTO Inbox</p>
               </div>
               <button type="button" data-action="close-pto-request" class="text-slate-300 hover:text-white text-lg font-bold px-2 cursor-pointer">&times;</button>
             </div>
             <div class="p-5 space-y-4">
+              ${activeStaff.length === 0 ? `
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                  <strong>No active team members on the roster yet.</strong> A manager can unlock <strong>Manager Mode → Manage Roster</strong> to add staff first.
+                </div>
+              ` : ''}
               <div>
                 <label class="block text-xs font-bold text-[#001928] mb-1">Employee Name (Active Roster)</label>
-                <select name="employeeName" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-[#001928]">
-                  <option value="">Select your name...</option>
+                <select name="employeeName" required ${activeStaff.length === 0 ? 'disabled' : ''} class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-[#001928] disabled:bg-slate-100 disabled:text-slate-400">
+                  <option value="">${activeStaff.length === 0 ? 'No active staff available' : 'Select your name...'}</option>
                   ${activeStaff.map((emp) => `
                     <option value="${esc(emp.EmployeeName)}">${esc(emp.EmployeeName)} — ${esc(emp.RoleCategory)}</option>
                   `).join('')}
@@ -1719,7 +1828,7 @@
               </div>
               <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
                 <button type="button" data-action="close-pto-request" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
-                <button type="submit" ${state.saving ? 'disabled' : ''} class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] disabled:opacity-50 cursor-pointer">
+                <button type="submit" ${state.saving || activeStaff.length === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] disabled:opacity-50 cursor-pointer">
                   ${state.saving ? 'Submitting...' : 'Submit PTO Request'}
                 </button>
               </div>
@@ -1900,67 +2009,211 @@
 
     function renderRosterModal() {
       if (!state.rosterModalOpen || !state.isManager) return '';
+      const activeCount = state.roster.filter((m) => m.EmploymentStatus !== 'On Leave').length;
+      const leaveCount = state.roster.filter((m) => m.EmploymentStatus === 'On Leave').length;
+
       return `
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 no-print">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
             <div class="px-5 py-4 bg-[#001928] text-white flex items-center justify-between">
               <div>
-                <h2 class="text-base font-bold">10th Street Branch Roster & "On Leave" Status</h2>
-                <p class="text-xs text-sky-200 mt-0.5">Toggle staff between Active and On Leave or add a new employee row</p>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-base font-bold">Manage Team Roster</h2>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#0079C1] text-white tabular-nums">
+                    ${state.roster.length} Member${state.roster.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+                <p class="text-xs text-sky-200 mt-0.5">Add or remove team members, update positions, or toggle On Leave status</p>
               </div>
               <button type="button" data-action="close-roster" class="text-slate-300 hover:text-white text-lg font-bold px-2 cursor-pointer">&times;</button>
             </div>
 
             <div class="flex-1 overflow-y-auto p-5 space-y-4">
-              <div class="border border-slate-200 rounded-xl divide-y divide-slate-200">
-                ${state.workingRows.map((r) => {
-                  const onLeave = r.EmploymentStatus === 'On Leave';
-                  return `
-                    <div class="p-3 flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <div class="flex items-center gap-2">
-                          <span class="text-xs font-bold ${onLeave ? 'line-through text-slate-500' : 'text-[#001928]'}">${esc(r.EmployeeName)}</span>
-                          <span class="text-[10px] font-mono text-slate-400">${esc(r.EmployeeID)}</span>
-                          ${onLeave ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase bg-amber-100 text-amber-900 border border-amber-300">ON LEAVE</span>` : ''}
-                        </div>
-                        <div class="mt-1">
-                          <select data-roster-role="${esc(r.EmployeeID)}" class="rounded border border-slate-200 bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-semibold text-[#001928]">
-                            ${ROLES.map((role) => `<option value="${esc(role.id)}" ${r.RoleCategory === role.id ? 'selected' : ''}>${esc(role.label)}</option>`).join('')}
-                          </select>
-                        </div>
-                      </div>
-                      <button type="button" data-action="quick-toggle-leave" data-emp-id="${esc(r.EmployeeID)}"
-                        class="px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
-                          onLeave
-                            ? 'bg-[#ECFDF5] text-[#00875A] border-[#A7F3D0] hover:bg-emerald-100'
-                            : 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100'
-                        }">
-                        ${onLeave ? '✓ Return to Active Duty' : '⏸ Place on Leave'}
-                      </button>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-
               <form id="add-employee-form" class="bg-[#F8FAFC] rounded-xl border border-slate-200 p-4 space-y-3">
-                <div class="text-xs font-bold text-[#001928]">+ Add New Branch Staff Member</div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <input type="text" name="name" required placeholder="Full Name" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
-                  <select name="role" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold">
-                    ${ROLES.map((r) => `<option value="${esc(r.id)}">${esc(r.label)}</option>`).join('')}
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-[#001928]">+ Add Team Member</span>
+                  <span class="text-[11px] text-slate-500 tabular-nums">${activeCount} Active${leaveCount > 0 ? ` • ${leaveCount} On Leave` : ''}</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                  <input type="text" id="roster-new-name-input" name="name" required placeholder="Full Name (e.g. Jordan Taylor)"
+                    ${state.roster.length === 0 ? 'autofocus' : ''}
+                    class="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-[#001928] focus:border-[#0079C1] focus:outline-none" />
+                  <select id="roster-new-role-select" name="role"
+                    class="sm:col-span-4 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-[#001928]">
+                    ${ROLES.map((r) => `<option value="${esc(r.id)}" ${state.newMemberRole === r.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}
                   </select>
-                  <button type="submit" class="py-2 px-3 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] cursor-pointer">Add to Schedule</button>
+                  <button type="submit" ${state.saving ? 'disabled' : ''}
+                    class="sm:col-span-3 py-2 px-3 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] disabled:opacity-50 cursor-pointer">
+                    ${state.saving ? 'Saving...' : '+ Add Member'}
+                  </button>
                 </div>
               </form>
+
+              ${state.roster.length === 0 ? `
+                <div class="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center space-y-1.5">
+                  <div class="text-xs font-bold text-[#001928]">Roster Is Currently Empty</div>
+                  <p class="text-xs text-slate-500">Enter a team member’s name and position above to add them to your roster.</p>
+                </div>
+              ` : `
+                <div class="border border-slate-200 rounded-xl divide-y divide-slate-200 bg-white">
+                  ${state.roster.map((r) => {
+                    const onLeave = r.EmploymentStatus === 'On Leave';
+                    const isConfirmingRemove = state.confirmRemoveEmpId === r.EmployeeID;
+                    return `
+                      <div class="p-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/70">
+                        <div class="min-w-[180px]">
+                          <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold ${onLeave ? 'line-through text-slate-500' : 'text-[#001928]'}">${esc(r.EmployeeName)}</span>
+                            <span class="text-[10px] font-mono text-slate-400">${esc(r.EmployeeID)}</span>
+                            ${onLeave ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase bg-amber-100 text-amber-900 border border-amber-300">ON LEAVE</span>` : ''}
+                          </div>
+                          <div class="mt-1.5">
+                            <select data-roster-role="${esc(r.EmployeeID)}" ${state.saving ? 'disabled' : ''}
+                              class="rounded-md border border-slate-200 bg-[#F8FAFC] px-2 py-1 text-[11px] font-semibold text-[#001928] disabled:opacity-50">
+                              ${ROLES.map((role) => `<option value="${esc(role.id)}" ${r.RoleCategory === role.id ? 'selected' : ''}>${esc(role.label)}</option>`).join('')}
+                            </select>
+                          </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                          <button type="button" data-action="roster-toggle-leave" data-emp-id="${esc(r.EmployeeID)}" ${state.saving ? 'disabled' : ''}
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold border disabled:opacity-50 cursor-pointer ${
+                              onLeave
+                                ? 'bg-[#ECFDF5] text-[#00875A] border-[#A7F3D0] hover:bg-emerald-100'
+                                : 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100'
+                            }">
+                            ${onLeave ? '✓ Return to Active' : '⏸ Place on Leave'}
+                          </button>
+
+                          ${isConfirmingRemove ? `
+                            <span class="inline-flex items-center gap-1.5 bg-[#FEF2F2] border border-[#FECACA] rounded-lg px-2.5 py-1">
+                              <span class="text-[11px] font-bold text-[#991B1B]">Remove?</span>
+                              <button type="button" data-action="confirm-remove-employee" data-emp-id="${esc(r.EmployeeID)}" ${state.saving ? 'disabled' : ''}
+                                class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#ED1C24] hover:bg-red-700 text-white disabled:opacity-50 cursor-pointer">
+                                Confirm
+                              </button>
+                              <button type="button" data-action="cancel-remove-employee"
+                                class="px-2 py-1 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-white cursor-pointer">
+                                Cancel
+                              </button>
+                            </span>
+                          ` : `
+                            <button type="button" data-action="prompt-remove-employee" data-emp-id="${esc(r.EmployeeID)}" ${state.saving ? 'disabled' : ''}
+                              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#ED1C24] bg-white border border-red-200 hover:bg-[#FEF2F2] hover:border-[#ED1C24] disabled:opacity-50 cursor-pointer">
+                              Remove
+                            </button>
+                          `}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
             </div>
 
-            <div class="px-5 py-3 bg-[#F8FAFC] border-t border-slate-200 flex justify-between items-center">
-              <span class="text-[11px] text-slate-500">Remember to click <strong>Save Draft</strong> or <strong>Publish Schedule</strong> to persist roster changes.</span>
-              <button type="button" data-action="close-roster" class="px-4 py-1.5 rounded-lg text-xs font-bold text-white bg-[#0079C1] cursor-pointer">Done</button>
+            <div class="px-5 py-3 bg-[#F8FAFC] border-t border-slate-200 flex justify-between items-center gap-3">
+              <span class="text-[11px] text-slate-500">Roster updates are saved automatically. Assign shifts on the grid and click <strong>Publish Schedule</strong> when ready.</span>
+              <button type="button" data-action="close-roster" class="shrink-0 px-4 py-1.5 rounded-lg text-xs font-bold text-white bg-[#0079C1] hover:bg-[#005E99] cursor-pointer">Done</button>
             </div>
           </div>
         </div>
       `;
+    }
+
+    async function persistRosterUpsert(memberObj) {
+      const nowISO = new Date().toISOString();
+      const normalized = {
+        EmployeeID: memberObj.EmployeeID,
+        EmployeeName: memberObj.EmployeeName,
+        RoleCategory: memberObj.RoleCategory,
+        EmploymentStatus: memberObj.EmploymentStatus === 'On Leave' ? 'On Leave' : 'Active',
+        UpdatedAt: nowISO,
+      };
+
+      const rIdx = state.roster.findIndex((m) => m.EmployeeID === normalized.EmployeeID);
+      if (rIdx >= 0) state.roster[rIdx] = normalized;
+      else state.roster.push(normalized);
+
+      const currentMon = getMonday(new Date());
+      if (state.weekStart >= currentMon || state.workingRows.some((r) => r.EmployeeID === normalized.EmployeeID)) {
+        const wIdx = state.workingRows.findIndex((r) => r.EmployeeID === normalized.EmployeeID);
+        if (wIdx >= 0) {
+          const prevLeave = state.workingRows[wIdx].EmploymentStatus === 'On Leave';
+          state.workingRows[wIdx].EmployeeName = normalized.EmployeeName;
+          state.workingRows[wIdx].RoleCategory = normalized.RoleCategory;
+          state.workingRows[wIdx].EmploymentStatus = normalized.EmploymentStatus;
+          if (normalized.EmploymentStatus === 'On Leave') {
+            for (const dk of DAY_KEYS) state.workingRows[wIdx][dk] = 'ON LEAVE';
+          } else if (prevLeave) {
+            for (const dk of DAY_KEYS) {
+              if (state.workingRows[wIdx][dk] === 'ON LEAVE') state.workingRows[wIdx][dk] = 'OFF';
+            }
+          }
+        } else {
+          state.workingRows.push(makeBlankWeekRow(normalized, state.weekStart));
+        }
+      }
+
+      const res = await apiPostAction({
+        action: 'upsertRosterMember',
+        pin: state.managerPin,
+        weekStart: state.weekStart,
+        member: normalized,
+      });
+
+      if (!res.ok) {
+        if (/Unsupported action/i.test(res.error || '') && state.workingRows.length > 0) {
+          const fb = await apiPostAction({
+            action: 'saveSchedule',
+            pin: state.managerPin,
+            weekStart: state.weekStart,
+            publishStatus: 'Draft',
+            rows: state.workingRows,
+          });
+          if (!fb.ok) throw new Error(fb.error || 'Failed saving roster change.');
+          return;
+        }
+        throw new Error(res.error || 'Failed saving roster member.');
+      }
+
+      if (Array.isArray(res.roster)) {
+        state.roster = res.roster;
+      }
+    }
+
+    async function persistRosterRemove(emp) {
+      const res = await apiPostAction({
+        action: 'removeRosterMember',
+        pin: state.managerPin,
+        weekStart: state.weekStart,
+        employeeId: emp.EmployeeID,
+        employeeName: emp.EmployeeName,
+      });
+
+      state.roster = state.roster.filter((m) => m.EmployeeID !== emp.EmployeeID);
+      state.workingRows = state.workingRows.filter((r) => r.EmployeeID !== emp.EmployeeID);
+      state.publishedRows = state.publishedRows.filter((r) => r.EmployeeID !== emp.EmployeeID);
+
+      if (!res.ok) {
+        if (/Unsupported action/i.test(res.error || '')) {
+          if (state.workingRows.length > 0) {
+            await apiPostAction({
+              action: 'saveSchedule',
+              pin: state.managerPin,
+              weekStart: state.weekStart,
+              publishStatus: 'Draft',
+              rows: state.workingRows,
+            });
+          }
+          return { needsAppsScriptUpdate: true };
+        }
+        throw new Error(res.error || 'Failed removing roster member.');
+      }
+
+      if (Array.isArray(res.roster)) {
+        state.roster = res.roster;
+      }
+      return { needsAppsScriptUpdate: false };
     }
 
     // =========================================================================
@@ -2053,6 +2306,9 @@
       } else if (act === 'set-group') {
         state.groupMode = btn.dataset.group;
         render();
+      } else if (act === 'clear-pos-filter') {
+        state.positionFilter = 'all';
+        render();
       } else if (act === 'print-page') {
         window.print();
       } else if (act === 'open-pin-modal') {
@@ -2068,9 +2324,10 @@
         state.isManager = false;
         state.ptoInboxOpen = false;
         state.rosterModalOpen = false;
+        state.confirmRemoveEmpId = null;
         try { sessionStorage.removeItem(SESSION_PIN_KEY); } catch (_) {}
         await loadScheduleForWeek(state.weekStart);
-        showToast('Exited Manager Mode. Viewing Published Employee Schedule.');
+        showToast('Exited Manager Mode. Viewing Published Schedule.');
       } else if (act === 'open-pto-request') {
         state.ptoRequestModalOpen = true;
         render();
@@ -2088,10 +2345,63 @@
         render();
       } else if (act === 'open-roster') {
         state.rosterModalOpen = true;
+        state.confirmRemoveEmpId = null;
         render();
       } else if (act === 'close-roster') {
         state.rosterModalOpen = false;
+        state.confirmRemoveEmpId = null;
         render();
+      } else if (act === 'populate-week-from-roster') {
+        if (!state.isManager || state.roster.length === 0) return;
+        state.workingRows = state.roster.map((emp) => makeBlankWeekRow(emp, state.weekStart));
+        state.hasUnsavedEdits = true;
+        render();
+        showToast(`Loaded ${state.roster.length} team member(s) into ${state.weekStart}.`);
+      } else if (act === 'prompt-remove-employee') {
+        if (!state.isManager) return;
+        state.confirmRemoveEmpId = btn.dataset.empId;
+        render();
+      } else if (act === 'cancel-remove-employee') {
+        state.confirmRemoveEmpId = null;
+        render();
+      } else if (act === 'confirm-remove-employee') {
+        if (!state.isManager) return;
+        const empId = btn.dataset.empId;
+        const emp = state.roster.find((m) => m.EmployeeID === empId) || state.workingRows.find((r) => r.EmployeeID === empId);
+        if (!emp) return;
+        state.saving = true;
+        state.confirmRemoveEmpId = null;
+        render();
+        try {
+          const result = await persistRosterRemove(emp);
+          if (result.needsAppsScriptUpdate) {
+            showToast(`Removed ${emp.EmployeeName} locally — update Code.gs in Apps Script (Deploy → New version) to persist deletions.`, 'error');
+          } else {
+            showToast(`Removed ${emp.EmployeeName} from the roster.`);
+          }
+        } catch (err) {
+          showToast(err.message || 'Failed removing team member.', 'error');
+        } finally {
+          state.saving = false;
+          render();
+        }
+      } else if (act === 'roster-toggle-leave') {
+        if (!state.isManager) return;
+        const empId = btn.dataset.empId;
+        const emp = state.roster.find((m) => m.EmployeeID === empId);
+        if (!emp) return;
+        const nextStatus = emp.EmploymentStatus === 'On Leave' ? 'Active' : 'On Leave';
+        state.saving = true;
+        render();
+        try {
+          await persistRosterUpsert({ ...emp, EmploymentStatus: nextStatus });
+          showToast(`${emp.EmployeeName} marked ${nextStatus}.`);
+        } catch (err) {
+          showToast(err.message || 'Failed updating leave status.', 'error');
+        } finally {
+          state.saving = false;
+          render();
+        }
       } else if (act === 'quick-toggle-leave') {
         if (!state.isManager) return;
         const empId = btn.dataset.empId;
@@ -2102,6 +2412,8 @@
         for (const dk of DAY_KEYS) {
           row[dk] = goingOnLeave ? 'ON LEAVE' : 'OFF';
         }
+        const rosterEntry = state.roster.find((m) => m.EmployeeID === empId);
+        if (rosterEntry) rosterEntry.EmploymentStatus = row.EmploymentStatus;
         state.hasUnsavedEdits = true;
         render();
         showToast(`${row.EmployeeName} marked ${row.EmploymentStatus}. Click Save Draft or Publish to persist.`);
@@ -2162,20 +2474,33 @@
           const source = prevRows.length > 0 ? prevRows : (prevData.schedules || []).filter((r) => r.PublishStatus === 'Published');
           if (source.length === 0) {
             showToast(`No schedule found in ${prevMonday} to copy.`, 'error');
-          } else {
-            state.workingRows = source.map((r) => ({
-              ...r,
-              WeekStart: state.weekStart,
-              PublishStatus: 'Draft',
-              Mon: r.EmploymentStatus === 'On Leave' ? 'ON LEAVE' : (r.Mon === 'PTO' ? 'OFF' : r.Mon),
-              Tue: r.EmploymentStatus === 'On Leave' ? 'ON LEAVE' : (r.Tue === 'PTO' ? 'OFF' : r.Tue),
-              Wed: r.EmploymentStatus === 'On Leave' ? 'ON LEAVE' : (r.Wed === 'PTO' ? 'OFF' : r.Wed),
-              Thu: r.EmploymentStatus === 'On Leave' ? 'ON LEAVE' : (r.Thu === 'PTO' ? 'OFF' : r.Thu),
-              Fri: r.EmploymentStatus === 'On Leave' ? 'ON LEAVE' : (r.Fri === 'PTO' ? 'OFF' : r.Fri),
-              Sat: r.EmploymentStatus === 'On Leave' ? 'ON LEAVE' : (r.Sat === 'PTO' ? 'OFF' : r.Sat),
-            }));
+          } else if (state.roster.length > 0) {
+            const prevById = new Map(source.map((r) => [r.EmployeeID, r]));
+            let matchedCount = 0;
+            state.workingRows = state.roster.map((emp) => {
+              const prev = prevById.get(emp.EmployeeID);
+              const onLeave = emp.EmploymentStatus === 'On Leave';
+              if (prev) matchedCount += 1;
+              return {
+                WeekStart: state.weekStart,
+                EmployeeID: emp.EmployeeID,
+                EmployeeName: emp.EmployeeName,
+                RoleCategory: emp.RoleCategory,
+                EmploymentStatus: onLeave ? 'On Leave' : 'Active',
+                PublishStatus: 'Draft',
+                Mon: onLeave ? 'ON LEAVE' : (!prev || prev.Mon === 'PTO' || prev.Mon === 'ON LEAVE' ? 'OFF' : prev.Mon),
+                Tue: onLeave ? 'ON LEAVE' : (!prev || prev.Tue === 'PTO' || prev.Tue === 'ON LEAVE' ? 'OFF' : prev.Tue),
+                Wed: onLeave ? 'ON LEAVE' : (!prev || prev.Wed === 'PTO' || prev.Wed === 'ON LEAVE' ? 'OFF' : prev.Wed),
+                Thu: onLeave ? 'ON LEAVE' : (!prev || prev.Thu === 'PTO' || prev.Thu === 'ON LEAVE' ? 'OFF' : prev.Thu),
+                Fri: onLeave ? 'ON LEAVE' : (!prev || prev.Fri === 'PTO' || prev.Fri === 'ON LEAVE' ? 'OFF' : prev.Fri),
+                Sat: onLeave ? 'ON LEAVE' : (!prev || prev.Sat === 'PTO' || prev.Sat === 'ON LEAVE' ? 'OFF' : prev.Sat),
+                UpdatedAt: '',
+              };
+            });
             state.hasUnsavedEdits = true;
-            showToast(`Copied ${source.length} staff rows from ${prevMonday}. Click Save Draft or Publish.`);
+            showToast(`Copied shifts for ${matchedCount} current roster member(s) from ${prevMonday}. Click Save Draft or Publish.`);
+          } else {
+            showToast('Add team members to the roster first before copying shifts.', 'error');
           }
         } catch (err) {
           showToast(err.message || 'Failed copying previous week.', 'error');
@@ -2246,16 +2571,27 @@
       else if (e.target.id === 'shift-station-input') state.shiftModal.station = e.target.value;
     });
 
-    document.addEventListener('change', (e) => {
+    document.addEventListener('change', async (e) => {
       if (e.target.id === 'pos-filter-select') {
         state.positionFilter = e.target.value;
         render();
+      } else if (e.target.id === 'roster-new-role-select') {
+        state.newMemberRole = e.target.value;
       } else if (e.target.dataset.rosterRole) {
+        if (!state.isManager) return;
         const empId = e.target.dataset.rosterRole;
-        const row = state.workingRows.find((r) => r.EmployeeID === empId);
-        if (row) {
-          row.RoleCategory = e.target.value;
-          state.hasUnsavedEdits = true;
+        const newRole = e.target.value;
+        const emp = state.roster.find((m) => m.EmployeeID === empId);
+        if (!emp) return;
+        state.saving = true;
+        render();
+        try {
+          await persistRosterUpsert({ ...emp, RoleCategory: newRole });
+          showToast(`Updated ${emp.EmployeeName} to ${newRole}.`);
+        } catch (err) {
+          showToast(err.message || 'Failed updating position.', 'error');
+        } finally {
+          state.saving = false;
           render();
         }
       }
@@ -2298,6 +2634,10 @@
         const endDate = String(fd.get('endDate') || '').trim();
         const notes = String(fd.get('notes') || '').trim();
 
+        if (!employeeName) {
+          showToast('Please select an active team member.', 'error');
+          return;
+        }
         if (endDate < startDate) {
           showToast('End Date cannot be before Start Date.', 'error');
           return;
@@ -2349,35 +2689,35 @@
       } else if (form.id === 'add-employee-form') {
         const fd = new FormData(form);
         const name = String(fd.get('name') || '').trim();
-        const role = String(fd.get('role') || 'Service Line');
+        const role = String(fd.get('role') || state.newMemberRole || 'Service Line');
         if (!name) return;
-        const nextNum = 1001 + state.workingRows.length + Math.floor(Math.random() * 90);
-        const newEmp = {
-          WeekStart: state.weekStart,
-          EmployeeID: `BMO-${nextNum}`,
-          EmployeeName: name,
-          RoleCategory: role,
-          EmploymentStatus: 'Active',
-          PublishStatus: 'Draft',
-          Mon: 'OFF',
-          Tue: 'OFF',
-          Wed: 'OFF',
-          Thu: 'OFF',
-          Fri: 'OFF',
-          Sat: 'OFF',
-          UpdatedAt: new Date().toISOString(),
-        };
-        state.workingRows.push(newEmp);
-        state.roster.push({
-          EmployeeID: newEmp.EmployeeID,
-          EmployeeName: newEmp.EmployeeName,
-          RoleCategory: newEmp.RoleCategory,
-          EmploymentStatus: 'Active',
-        });
-        state.hasUnsavedEdits = true;
-        form.reset();
+
+        const duplicate = state.roster.some((m) => String(m.EmployeeName || '').trim().toLowerCase() === name.toLowerCase());
+        if (duplicate) {
+          showToast(`${name} is already on the roster.`, 'error');
+          return;
+        }
+
+        state.newMemberRole = role;
+        const newId = generateNextEmployeeId();
+        state.saving = true;
+        state.confirmRemoveEmpId = null;
         render();
-        showToast(`Added ${name} (${role}). Save Draft or Publish to persist.`);
+        try {
+          await persistRosterUpsert({
+            EmployeeID: newId,
+            EmployeeName: name,
+            RoleCategory: role,
+            EmploymentStatus: 'Active',
+          });
+          showToast(`Added ${name} (${role}) to the roster.`);
+        } catch (err) {
+          showToast(err.message || 'Failed adding team member.', 'error');
+        } finally {
+          state.saving = false;
+          render();
+          document.getElementById('roster-new-name-input')?.focus();
+        }
       }
     });
 
